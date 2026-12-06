@@ -1,0 +1,14 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:id="@+id/content" android:orientation="vertical" android:padding="20dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/title" style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_2" />
+        <ImageView android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="210dp" android:scaleType="fitCenter" android:contentDescription="@string/photo_description" android:background="@color/white" />
+        <TextView android:id="@+id/score" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" />
+        <TextView android:id="@+id/total" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" />
+        <FrameLayout android:id="@+id/mapBox" android:layout_width="match_parent" android:layout_height="300dp" android:layout_marginTop="12dp" android:layout_marginBottom="12dp" />
+        <TextView android:id="@+id/status" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" />
+        <Button android:id="@+id/retryScore" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_3" />
+        <Button android:id="@+id/next" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_4" />
+        <Button android:id="@+id/home" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_5" />
+        <FrameLayout android:id="@+id/adBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" />
+    </LinearLayout>
+</ScrollView>

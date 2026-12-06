@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function campus(p) {
+      return p is latlng && p.latitude() >= 38.975 && p.latitude() <= 39.002
+        && p.longitude() >= -76.957 && p.longitude() <= -76.925;
+    }
+    match /challenges/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['title','photo','location','difficulty','createdBy','createdAt'])
+        && request.resource.data.keys().hasOnly(['title','photo','location','difficulty','createdBy','createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() < 2048
+        && request.resource.data.photo.matches('https://firebasestorage.googleapis.com/.*')
+        && campus(request.resource.data.location)
+        && request.resource.data.difficulty in ['EASY','MEDIUM','HARD']
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /players/{uid}/scores/{scoreId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['challengeId','points','distanceMeters','guess','createdAt'])
+        && request.resource.data.keys().hasOnly(['challengeId','points','distanceMeters','guess','createdAt'])
+        && request.resource.data.challengeId is string
+        && exists(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId))
+        && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 5000
+        && request.resource.data.distanceMeters is number && request.resource.data.distanceMeters >= 0
+        && campus(request.resource.data.guess)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.umd.geoguessr.model.GameModelTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-06T19:09:59.318Z" hostname="Mac" time="0.032">
+  <properties/>
+  <testcase name="submissionValidatesAndClearsDraftOnSuccess" classname="edu.umd.geoguessr.model.GameModelTest" time="0.013"/>
+  <testcase name="staleDifficultyCallbackCannotReplaceCurrentList" classname="edu.umd.geoguessr.model.GameModelTest" time="0.009"/>
+  <testcase name="scoreDecreasesWithDistance" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002"/>
+  <testcase name="guessingRequiresPinAndCannotDoubleSubmit" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002"/>
+  <testcase name="completedRoundStopsAtFiveAndRestoresSharedData" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="identicalLocationEarnsFullPoints" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="preferencesWriteThroughModel" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="campusBounds" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="scoreRetryUsesSameDocumentId" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001"/>
+  <testcase name="stoppedListenerDoesNotUpdateScreen" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="roundStartsWithChosenChallengeAndAtMostFiveUniquePhotos" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="knownDistanceAndSymmetry" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="nonfiniteCoordinateRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="negativeDistanceRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.0"/>
+  <testcase name="invalidRoundResultOrderRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

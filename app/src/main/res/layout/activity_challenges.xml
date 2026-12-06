@@ -1,0 +1,15 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:id="@+id/content" android:orientation="vertical" android:padding="20dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/title" style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app_name" />
+        <TextView android:id="@+id/intro" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_10" />
+        <TextView android:id="@+id/mode" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" />
+        <TextView android:id="@+id/difficultyLabel" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_11" />
+        <SeekBar android:id="@+id/difficulty" android:layout_width="match_parent" android:layout_height="48dp" android:max="2" android:contentDescription="@string/label_12" />
+        <Switch android:id="@+id/sound" android:layout_width="match_parent" android:layout_height="48dp" android:text="@string/label_13" />
+        <TextView android:id="@+id/status" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_14" />
+        <LinearLayout android:id="@+id/challenges" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <Button android:id="@+id/resumeRound" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_15" />
+        <Button android:id="@+id/retry" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_16" />
+        <Button android:id="@+id/submitPhoto" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_17" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,14 @@
+UMD Geoguessr group participation
+
+Replace each placeholder with the real group member and approximate percentage.
+The course requires a group of three or four students and participation percentages.
+
+Member 1: __________________  Contribution: ____%
+Member 2: __________________  Contribution: ____%
+Member 3: __________________  Contribution: ____%
+Member 4 if applicable: ____  Contribution: ____%
+
+Total contribution: 100%
+
+Presentation appointment: __________________
+Submission platform confirmed with TA: __________________

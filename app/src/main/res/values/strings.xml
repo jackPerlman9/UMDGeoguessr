@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">UMD Geoguessr</string>
+    <string name="photo_description">Campus challenge photo</string>
+    <string name="label_2">Your result</string>
+    <string name="label_3">Retry score</string>
+    <string name="label_4">Next photo</string>
+    <string name="label_5">Back to challenges</string>
+    <string name="label_6">Where was this taken?</string>
+    <string name="label_7">Tap the Google Map of UMD College Park to place your guess. You can move your pin before submitting.</string>
+    <string name="label_8">No pin selected</string>
+    <string name="label_9">Lock in guess</string>
+    <string name="label_10">Explore the University of Maryland, College Park. Choose a photo, drop a pin on Google Maps, and get closer to 5,000 points.</string>
+    <string name="label_11">Difficulty: Easy</string>
+    <string name="label_12">Challenge difficulty</string>
+    <string name="label_13">Play a sound after each guess</string>
+    <string name="label_14">Loading challenges…</string>
+    <string name="label_15">Resume round</string>
+    <string name="label_16">Refresh challenges</string>
+    <string name="label_17">Submit a campus photo</string>
+    <string name="label_18">Share a campus view</string>
+    <string name="label_19">Use a photo you have permission to share. Choose where it was taken. Avoid faces and private spaces.</string>
+    <string name="label_20">Photo title</string>
+    <string name="label_21">Choose photo</string>
+    <string name="label_22">Tap the photo location on campus</string>
+    <string name="label_23">Submit photo</string>
+    <string name="campus_name">University of Maryland, College Park</string>
+    <string name="campus_map_description">Google Map of the University of Maryland, College Park</string>
+    <string name="maps_setup_required">Google Maps needs your API key. Add MAPS_API_KEY to secrets.properties in this project, then rebuild. Enable Maps SDK for Android and authorize this app package and its signing certificate. See docs/MAPS_SETUP.md for the steps.</string>
+</resources>
