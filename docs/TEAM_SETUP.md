@@ -8,6 +8,12 @@ This repository contains one Kotlin/XML Android app: UMD Geoguessr. Everyone use
 2. Install Android Studio. On its welcome screen select **Get from VCS** or **Clone Repository**, choose Git, and paste this repository's HTTPS URL from GitHub's **Code** button. You can also use **Code → Download ZIP**, extract it, and open the extracted folder, but cloning lets you pull updates and share changes.
 3. Open the folder containing `settings.gradle.kts`, `gradlew`, and `app/`.
 
+Repository: [jackPerlman9/UMDGeoguessr](https://github.com/jackPerlman9/UMDGeoguessr). To clone from a terminal after accepting the invitation:
+
+```sh
+git clone https://github.com/jackPerlman9/UMDGeoguessr.git
+```
+
 ## Add local configuration
 
 The repository intentionally excludes the following local files. Obtain the two service configuration files from the project owner through your group's private sharing channel; do not paste keys into issues, commits, or pull requests.

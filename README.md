@@ -2,6 +2,8 @@
 
 A Kotlin and XML Android starter with four screens and Model–View–Controller architecture.
 
+Private group repository: [jackPerlman9/UMDGeoguessr](https://github.com/jackPerlman9/UMDGeoguessr).
+
 ## Start here
 
 **Joining the group? Start with [TEAM_SETUP.md](docs/TEAM_SETUP.md)** for GitHub access, Android Studio setup, the two local configuration files, and Maps authorization on your computer.

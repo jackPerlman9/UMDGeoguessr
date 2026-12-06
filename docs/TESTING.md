@@ -2,6 +2,10 @@
 
 The project now has one Firebase app, package `edu.umd.geoguessr`, with standard debug/release build types. Demo and live product flavors have been removed. Firebase service implementations and test-ad metadata are in `src/main`.
 
+## GitHub handoff verification
+
+A clean Git checkout was created from the committed source. It contained none of the ignored local service/SDK configuration files. After supplying the documented `app/google-services.json`, `secrets.properties`, and local SDK settings only in that verification checkout, `assembleDebug` and `testDebugUnitTest` passed; all 15 model tests passed with zero failures or errors. Staged source and embedded Word-document XML were checked for the configured API keys and common private-key/token patterns before the initial commit; none were present. `.gitignore` excludes local configuration, signing files, generated APKs, and caches. `docs/TEAM_SETUP.md` describes setup on teammates' computers, including authorizing each debug certificate for Maps.
+
 ## Build and model tests
 
 `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` completed successfully using Android Studio's bundled JDK. All 15 model unit tests passed, with zero failures, errors, or skips. These tests use a fake repository and do not test Firebase networking. Lint found no errors and 29 warnings; no lint baseline or blanket suppression was added. Android Studio Gradle sync also completed successfully.
