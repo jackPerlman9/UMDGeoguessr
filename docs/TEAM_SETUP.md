@@ -56,7 +56,9 @@ git switch -c feature/your-change
 Before opening a pull request, run these checks from the project root:
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleDebug :app:lintDebug
+# With a running emulator, run the 31 model/compatibility tests:
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 Use `gradlew.bat` on Windows. Generated APKs and reports are outside the source checkout; `./gradlew -q :app:printBuildDirectory` prints their location. The APK is under that directory's `outputs/apk/debug/`.

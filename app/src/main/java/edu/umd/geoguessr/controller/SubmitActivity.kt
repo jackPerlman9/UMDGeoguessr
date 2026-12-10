@@ -13,7 +13,7 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import edu.umd.geoguessr.R
-import edu.umd.geoguessr.model.GeoPoint
+import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.platform.MapPanel
 
 /** Controller for selecting a document, its campus location, and submitting it. */
@@ -69,7 +69,7 @@ class SubmitActivity : BaseActivity() {
     }
 
     // Ask the model to accept a campus point; show a Toast if validation rejects it.
-    private fun selectLocation(point: GeoPoint) {
+    private fun selectLocation(point: LatLng) {
         try {
             model.updateDraftPoint(point)
         } catch (error: IllegalArgumentException) {

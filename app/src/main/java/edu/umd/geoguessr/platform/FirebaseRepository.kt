@@ -16,7 +16,7 @@ import com.google.firebase.storage.StorageReference
 import edu.umd.geoguessr.model.Challenge
 import edu.umd.geoguessr.model.ChallengeRepository
 import edu.umd.geoguessr.model.Difficulty
-import edu.umd.geoguessr.model.GeoPoint
+import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.model.GuessResult
 import edu.umd.geoguessr.model.Subscription
 import java.util.UUID
@@ -132,7 +132,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 id = document.id,
                 title = document.getString("title") ?: "Campus photo",
                 photo = photoUrl,
-                location = GeoPoint(location.latitude, location.longitude),
+                location = LatLng(location.latitude, location.longitude),
                 difficulty = Difficulty.valueOf(difficultyName)
             )
         } catch (error: Exception) {
@@ -146,7 +146,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     override fun submit(
         title: String,
         photo: ByteArray,
-        point: GeoPoint,
+        point: LatLng,
         difficulty: Difficulty,
         done: (String?) -> Unit
     ) {
@@ -165,7 +165,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         playerId: String,
         title: String,
         photo: ByteArray,
-        point: GeoPoint,
+        point: LatLng,
         difficulty: Difficulty,
         done: (String?) -> Unit
     ) {
@@ -193,7 +193,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         playerId: String,
         title: String,
         photoUrl: String,
-        point: GeoPoint,
+        point: LatLng,
         difficulty: Difficulty,
         reference: StorageReference,
         done: (String?) -> Unit

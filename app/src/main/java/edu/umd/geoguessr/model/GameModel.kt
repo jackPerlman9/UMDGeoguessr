@@ -1,5 +1,7 @@
 package edu.umd.geoguessr.model
 
+import com.google.android.gms.maps.model.LatLng
+
 /**
  * Model shared by the four controllers. Activities request actions here and
  * redraw when notified. All service and preference access stays behind this model.
@@ -39,7 +41,7 @@ class GameModel(
     // Activity rotation keeps it, but process death does not preserve an unfinished upload.
     var draftPhoto: ByteArray? = null
         private set
-    var draftPoint: GeoPoint? = null
+    var draftPoint: LatLng? = null
         private set
     var draftTitle = ""
         private set
@@ -142,7 +144,7 @@ class GameModel(
 
     // Validate bounds before copying the round with its new pin. copy creates a
     // new data-class snapshot while retaining the other round fields.
-    fun selectGuess(point: GeoPoint) {
+    fun selectGuess(point: LatLng) {
         require(Campus.contains(point)) { "Choose a point inside the campus area" }
         val currentRound = round ?: return
         if (currentRound.complete) return
@@ -207,7 +209,7 @@ class GameModel(
     }
 
     // Only campus locations are valid photo submissions; a new point redraws the map.
-    fun updateDraftPoint(point: GeoPoint) {
+    fun updateDraftPoint(point: LatLng) {
         require(Campus.contains(point))
         draftPoint = point
         notifyChange()

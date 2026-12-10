@@ -1,5 +1,6 @@
 package edu.umd.geoguessr.model
 
+import com.google.android.gms.maps.model.LatLng
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -69,7 +70,7 @@ class CompatibilityTest {
         val restored = store.load()!!
         assertEquals("existing-score-id", restored.results[0].id)
         assertEquals("old-2", restored.current!!.id)
-        assertEquals(GeoPoint(38.987, -76.943), restored.selected)
+        assertEquals(LatLng(38.987, -76.943), restored.selected)
         assertEquals(5000, restored.totalPoints)
         store.save(restored)
         assertEquals(restored, LocalRoundStore(context).load())
@@ -139,6 +140,38 @@ class CompatibilityTest {
         }
         assertTrue(completed.await(10, TimeUnit.SECONDS))
         assertEquals("Image is too large", failure)
+    }
+
+    @Test fun invalidStoredLatitudeIsRejectedBeforeMapsClampsIt() {
+        val legacy = """{"challenges":[{"id":"bad","title":"Bad point","photo":"https://example.com/a.jpg","point":{"lat":120.0,"lng":-76.94},"difficulty":"EASY"}],"results":[]}"""
+        context.getSharedPreferences("round", Context.MODE_PRIVATE).edit()
+            .putString("state", legacy).commit()
+        assertNull(LocalRoundStore(context).load())
+    }
+
+    @Test fun nativeLocationDistanceIsReasonableAcrossCampus() {
+        val first = LatLng(38.9869, -76.9426)
+        val second = LatLng(38.9879, -76.9426)
+        val distance = Scoring.distance(first, second)
+        assertTrue(distance in 110.0..112.0)
+        assertTrue(Scoring.points(distance) in 1..4999)
+    }
+
+    @Test fun bundledGuessSoundLoadsAndPlaysThroughSoundPool() {
+        val loaded = CountDownLatch(1)
+        val pool = android.media.SoundPool.Builder().setMaxStreams(1).build()
+        var streamId = 0
+        try {
+            pool.setOnLoadCompleteListener { sounds, sampleId, status ->
+                if (status == 0) streamId = sounds.play(sampleId, 0.0f, 0.0f, 1, 0, 1.0f)
+                loaded.countDown()
+            }
+            assertTrue(pool.load(targetContext, edu.umd.geoguessr.R.raw.guess_sound, 1) > 0)
+            assertTrue(loaded.await(10, TimeUnit.SECONDS))
+            assertTrue(streamId > 0)
+        } finally {
+            pool.release()
+        }
     }
 
     private fun temporaryFile(suffix: String): File {

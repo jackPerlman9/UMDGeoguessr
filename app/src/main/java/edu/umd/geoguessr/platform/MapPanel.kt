@@ -20,7 +20,6 @@ import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
 import edu.umd.geoguessr.R
 import edu.umd.geoguessr.model.Campus
-import edu.umd.geoguessr.model.GeoPoint
 
 /**
  * Shared map view adapter. Like GoogleMapsV1, it obtains the GoogleMap from a
@@ -30,7 +29,7 @@ import edu.umd.geoguessr.model.GeoPoint
 class MapPanel(
     private val activity: AppCompatActivity,
     savedInstanceState: Bundle?,
-    private val locationSelected: ((GeoPoint) -> Unit)?
+    private val locationSelected: ((LatLng) -> Unit)?
 ) : OnMapReadyCallback {
     // This is a view adapter shared by three controllers. A callback sends taps
     // back to the controller; it does not read/write game data or Firebase itself.
@@ -38,11 +37,11 @@ class MapPanel(
     // The GoogleMap arrives asynchronously, so it starts null. Remember marker
     // positions even before the map is ready, then draw them in onMapReady.
     private var googleMap: GoogleMap? = null
-    private var selectedPoint: GeoPoint? = null
-    private var actualPoint: GeoPoint? = null
+    private var selectedPoint: LatLng? = null
+    private var actualPoint: LatLng? = null
     // Remember the last displayed guess/answer pair so unrelated redraws do
     // not repeatedly reset the results camera.
-    private var framedResult: Pair<GeoPoint, GeoPoint>? = null
+    private var framedResult: Pair<LatLng, LatLng>? = null
     private var guessIcon: BitmapDescriptor? = null
     private var restoringCamera = false
 
@@ -101,7 +100,7 @@ class MapPanel(
         // Start at College Park for a fresh map. Allow a restored map to retain
         // its camera; results framing may then adjust it to include both pins.
         if (!restoringCamera) {
-            map.moveCamera(CameraUpdateFactory.newLatLngZoom(toMapPoint(Campus.center), 15f))
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(Campus.center, 15f))
         }
         map.setOnMapClickListener { point -> selectPoint(point) }
         // Building labels intercept some taps, so they should also place a pin.
@@ -109,10 +108,10 @@ class MapPanel(
         updateMarkers()
     }
 
-    // Convert Google's LatLng to our GeoPoint and forward it if a tap callback
+    // Forward the same LatLng supplied by Google Maps if a tap callback
     // exists. Results passes null, making map taps leave game state unchanged.
     private fun selectPoint(point: LatLng) {
-        locationSelected?.invoke(GeoPoint(point.latitude, point.longitude))
+        locationSelected?.invoke(point)
     }
 
     // Google Maps markers accept bitmap descriptors. Render our vector pin
@@ -127,7 +126,7 @@ class MapPanel(
 
     // Controllers supply the latest display positions. A null answer hides the
     // correct location on guessing/submission screens.
-    fun show(guess: GeoPoint?, answer: GeoPoint?) {
+    fun show(guess: LatLng?, answer: LatLng?) {
         selectedPoint = guess
         actualPoint = answer
         updateMarkers()
@@ -142,13 +141,13 @@ class MapPanel(
         val answer = actualPoint
         if (guess != null) {
             map.addMarker(
-                MarkerOptions().position(toMapPoint(guess))
+                MarkerOptions().position(guess)
                     .title(activity.getString(R.string.your_guess)).icon(guessIcon)
             )
         }
         if (answer != null) {
             map.addMarker(
-                MarkerOptions().position(toMapPoint(answer))
+                MarkerOptions().position(answer)
                     .title(activity.getString(R.string.photo_location))
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_YELLOW))
             )
@@ -156,7 +155,7 @@ class MapPanel(
         // Results includes both pins, a connecting line, and a camera framing request.
         if (guess != null && answer != null) {
             map.addPolyline(
-                PolylineOptions().add(toMapPoint(guess), toMapPoint(answer))
+                PolylineOptions().add(guess, answer)
                     .color(ContextCompat.getColor(activity, R.color.map_line)).width(5f)
             )
             frameResult(guess, answer)
@@ -165,7 +164,7 @@ class MapPanel(
 
     // Only frame a changed result. host.post waits until this UI work can run;
     // the size checks avoid fitting map bounds into a container with no measured size.
-    private fun frameResult(guess: GeoPoint, answer: GeoPoint) {
+    private fun frameResult(guess: LatLng, answer: LatLng) {
         val result = Pair(guess, answer)
         if (framedResult == result) return
         framedResult = result
@@ -175,19 +174,14 @@ class MapPanel(
                 // Identical pins need a fixed zoom; otherwise fit both coordinates inside
                 // a bounding box with padding so neither marker is at the edge.
                 if (guess == answer) {
-                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(toMapPoint(answer), 17f))
+                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(answer, 17f))
                 } else {
                     val bounds = LatLngBounds.Builder()
-                        .include(toMapPoint(guess)).include(toMapPoint(answer)).build()
+                        .include(guess).include(answer).build()
                     map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 60))
                 }
             }
         }
-    }
-
-    // Keep conversion between model and SDK coordinate types in this adapter.
-    private fun toMapPoint(point: GeoPoint): LatLng {
-        return LatLng(point.latitude, point.longitude)
     }
 
     // Detach tap callbacks that reference the old controller. The fragment owns

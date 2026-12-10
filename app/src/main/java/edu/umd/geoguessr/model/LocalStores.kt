@@ -1,5 +1,6 @@
 package edu.umd.geoguessr.model
 
+import com.google.android.gms.maps.model.LatLng
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -90,16 +91,20 @@ class LocalRoundStore(context: Context) : RoundStore {
 
     // Convert the model coordinate into the existing local lat/lng JSON fields.
     // These are local snapshot keys; Firestore uses its own GeoPoint type.
-    private fun writePoint(point: GeoPoint): JSONObject {
+    private fun writePoint(point: LatLng): JSONObject {
         val json = JSONObject()
         json.put("lat", point.latitude)
         json.put("lng", point.longitude)
         return json
     }
 
-    // Read a saved coordinate through GeoPoint, which also validates its numeric range.
-    private fun readPoint(json: JSONObject): GeoPoint {
-        return GeoPoint(json.getDouble("lat"), json.getDouble("lng"))
+    // Validate stored numbers before LatLng can clamp latitude or wrap longitude.
+    private fun readPoint(json: JSONObject): LatLng {
+        val latitude = json.getDouble("lat")
+        val longitude = json.getDouble("lng")
+        require(latitude.isFinite() && latitude in -90.0..90.0)
+        require(longitude.isFinite() && longitude in -180.0..180.0)
+        return LatLng(latitude, longitude)
     }
 
     // Save every field needed to resume a photo even before the live list reloads.

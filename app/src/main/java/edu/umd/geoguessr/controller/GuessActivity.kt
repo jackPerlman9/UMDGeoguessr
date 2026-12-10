@@ -1,16 +1,17 @@
 package edu.umd.geoguessr.controller
 
 import android.graphics.Bitmap
-import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.SoundPool
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import edu.umd.geoguessr.R
-import edu.umd.geoguessr.model.GeoPoint
+import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.platform.MapPanel
 
 /** Controller: display a challenge, accept a map pin, and ask the model to score it. */
@@ -43,7 +44,7 @@ class GuessActivity : BaseActivity() {
         applyScreenInsets(findViewById(R.id.content))
         initializeViews()
         // ::selectLocation passes a method as the map-tap callback. The map adapter
-        // converts a Google Maps coordinate into the model's GeoPoint.
+        // passes the Google Maps LatLng directly to the model.
         mapPanel = MapPanel(this, savedInstanceState, ::selectLocation)
         guessButton.setOnClickListener { submitGuess() }
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
@@ -61,7 +62,7 @@ class GuessActivity : BaseActivity() {
 
     // The model validates and saves the pin. Invalid campus coordinates produce
     // a short Toast message instead of crashing the Activity.
-    private fun selectLocation(point: GeoPoint) {
+    private fun selectLocation(point: LatLng) {
         try {
             model.selectGuess(point)
         } catch (error: IllegalArgumentException) {
@@ -80,12 +81,21 @@ class GuessActivity : BaseActivity() {
         finish()
     }
 
-    // Play a brief system tone when the saved sound preference is enabled.
-    // Release the audio resource after playback rather than keeping it for the round.
+    // Duck Hunting sound slides use SoundPool.Builder, load, and play.
+    // Wait for loading before playing; release after the short sound has finished.
     private fun playGuessSound() {
-        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 50)
-        tone.startTone(ToneGenerator.TONE_PROP_ACK, 150)
-        guessButton.postDelayed({ tone.release() }, 250)
+        val pool = SoundPool.Builder().setMaxStreams(1).build()
+        pool.setOnLoadCompleteListener { soundPool, soundId, status ->
+            if (status == 0) {
+                soundPool.play(soundId, 0.5f, 0.5f, 1, 0, 1.0f)
+                Handler(Looper.getMainLooper()).postDelayed({ soundPool.release() }, 300)
+            } else {
+                soundPool.release()
+            }
+        }
+        // The screen closes immediately after a guess; the main Handler still releases
+        // the pool even when its old button has detached from the window.
+        if (pool.load(applicationContext, R.raw.guess_sound, 1) == 0) pool.release()
     }
 
     // Register only after map setup succeeded. ::mapPanel.isInitialized checks

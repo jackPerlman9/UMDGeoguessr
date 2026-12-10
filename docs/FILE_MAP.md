@@ -53,9 +53,11 @@ These files have already been created. Start changes in the controller, model, o
 
 - `app/src/main/java/edu/umd/geoguessr/platform/MapTouchFrameLayout.kt`: Lets the map receive drag gestures inside the scrolling screen.
 
+- `app/src/main/res/raw/guess_sound.wav`: Original short sound loaded by SoundPool.
+
 ## Tests
 
-- `app/src/test/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-two model regression scenarios, including retries and stale asynchronous replies.
+- `app/src/androidTest/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-two on-device model regression scenarios, including retries and stale asynchronous replies.
 
 - `app/src/androidTest/java/edu/umd/geoguessr/model/CompatibilityTest.kt`: Isolated device tests for earlier preferences/JSON and photo import.
 
@@ -78,6 +80,8 @@ These files have already been created. Start changes in the controller, model, o
 - `docs/TESTING.md` and `docs/validation/`: validation scope, results, and raw model-test records.
 - `docs/GROUP_CONTRIBUTIONS.txt`: fill in actual group-member contributions.
 - `tools/app_smoke_test.py`: emulator checks without uploading photos or scores.
+
+- `docs/COURSE_SLIDE_ALIGNMENT.md`: Course API decisions, explicit extensions, and deck inventory.
 
 ## Planned group additions
 

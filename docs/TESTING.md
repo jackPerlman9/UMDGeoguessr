@@ -1,39 +1,29 @@
-# Current validation — December 10, 2026
+# Current validation — course slide alignment
 
-## Class-aligned Views migration
+December 10, 2026. Previous migration and live-upload evidence is archived in TESTING_2026-12-10_MIGRATION.md. The current source uses Google Maps LatLng, Android Location.distanceTo, and SoundPool; COURSE_SLIDE_ALIGNMENT.md records the course references and remaining extensions.
 
-The existing project now uses AppCompatActivity, the Material3 DayNight NoActionBar theme, XML layouts with findViewById, AndroidX edge-to-edge insets, a version catalog, SupportMapFragment/OnMapReadyCallback, and the Activity Result photo picker. The four screens, MVC boundary, UMD design, real College Park map, Firebase services, and test advertisement remain. Presentation notes are in CLASS_ALIGNMENT.md.
-
-## Build and automated checks
-
-Using Android Studio's bundled JDK and the Medium Phone emulator (Android 16/API 36), the following command passed:
+## Build and real Android API tests
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug
+./gradlew :app:assembleDebug :app:connectedDebugAndroidTest :app:lintDebug
 ```
 
-All 22 model tests and all 6 Android compatibility tests passed with zero failures, errors, or skips. The model tests cover scoring and rounds, validation, stale replies, retry IDs, duplicate in-flight actions, failed upload recovery, and observer changes. They use a fake repository. Android tests exercise earlier SharedPreferences values, the original round JSON format, corrupt snapshots, EXIF rotation/JPEG preparation, invalid images, and the source-size limit. Their preference names and image files are isolated from player data.
+This passed on Medium Phone, Android 16/API 36 using Android Studio's bundled JDK. All **31 tests** passed, with zero failures, errors, or skips: 22 model regression scenarios plus 9 persistence/image/distance/sound scenarios. The model suite is now under androidTest, since its LatLng and Location objects must execute against actual Android APIs. The old return-default-values test setting was removed; no JVM model-test pass is claimed for this change.
 
-Lint reports 0 errors and 17 warnings. Remaining warnings concern optional KTX shortcuts, dependency update notices, platform ExifInterface, plurals, backup configuration, the monochrome launcher variant, and ad-status string construction. No blanket suppression or lint baseline was added. This is not a claim of zero warnings.
+The suite retains scoring/round bounds, stale-reply guards, upload/score retries, duplicate request prevention, failed-draft recovery, original preference values, the hand-written legacy round JSON format, original result IDs/selected pin, corrupt-state handling, EXIF orientation, main-thread photo callbacks, and file-size/error checks. New tests verify a known WGS84 distance, a short campus distance, rejection of invalid stored latitude before LatLng normalization, and successful loading/playback of the bundled WAV with SoundPool. The SoundPool test uses zero playback volume and checks the returned stream ID; it is not an audible speaker-quality test.
 
-## Live emulator verification
+The device tests use fake repositories or isolated preferences and temporary files. They do not create, update, or delete shared Firebase records. Gradle's retained-install setting preserves the installed app during connected tests.
 
-Android Studio opened this checkout and completed Gradle sync successfully.
+Lint reports **0 errors and 17 warnings**. No suppression or baseline was added. Existing warnings concern SDK convenience alternatives, dependency notices, plural resources, backup/icon configuration, platform EXIF, and ad-status text.
 
-The existing nine-check smoke script passed: Firebase service selection, browser response, Hard difficulty listener, photo picker action, College Park label, configured Maps key, map-pin selection, local validation, and the Android document picker. The submission screenshot was visually checked for actual Google Maps roads/buildings and the custom pin; a map callback alone would not establish tile authorization.
+## Live read-only smoke check
 
-A uniquely named temporary challenge, “Migration test 2026-12-10,” was uploaded through the Android document picker. The draft title survived rotation. Its checkerboard JPEG uploaded to Cloud Storage, metadata saved to Firestore, and the new Hard challenge appeared in the browser. Playing it loaded that photo, accepted a map guess, restored the selected pin after process restart, and saved a score. The results screen showed both markers and their connecting line, distance/points, a completed one-photo round, “Score saved,” and Google's visible test banner. Retrying reused the same score document.
+All nine existing emulator checks passed: Firebase mode, challenge browser response, Hard difficulty selection, available photo action, College Park label, configured Maps key, map tap/pin selection, local submission validation, and the Android document picker. The script restored the previous difficulty. Its screenshot was inspected for real map tiles and the custom pin.
 
-With explicit owner approval, only that temporary challenge, its JPEG, and its single score were deleted in Firebase Console. Both original shared challenge records remained. No production rules or service configuration changed during this migration.
+This run did not upload a new photo, write a cloud score, or alter Firebase rules/configuration. The previous migration report records the successful real upload, photo download, score retry, round completion, and visible Google test ad. The current legacy JSON tests verify the coordinate refactor retains stored meters/points instead of recalculating them. Future guesses use Android's WGS84 distance and may score slightly differently from the former spherical distance.
 
-## Upgrade and saved-data verification
+## Evidence and limits
 
-The application ID remains edu.umd.geoguessr; the existing debug signing certificate is retained. Maps credentials, google-services.json, and both Firebase rules files were checked against their before-migration hashes and remained byte-identical. Preference filenames/keys, round JSON fields, Firebase collection/field paths, and result IDs remain compatible.
+Sanitized JUnit results are saved as validation/course-device-tests.xml and a summary as validation/course-alignment.json. Filled local configuration, Android authentication state, and original preference backups are excluded from source archives and Git.
 
-The first connected-test run used the runner's default uninstall behavior, which reset the emulator's anonymous sign-in. This test-workflow issue was corrected with android.injected.androidTest.leaveApksInstalledAfterRun=true. A subsequent full test run retained the installed app and the original preferences/round. The pre-test emulator snapshot restored the original Firebase authentication data and Android keystore; a temporary on-device Firebase SDK probe confirmed that the original anonymous player ID was restored. That diagnostic probe was removed from the source. The updated APK was installed with -r, and original preferences and round were restored. Cloud user photos and existing scores were not migrated or deleted.
-
-Local backups containing authentication material are kept outside the project and are excluded from Git and source archives. The non-sensitive validation summary is in docs/validation/class-migration.json. Earlier December 6 verification is archived separately.
-
-## Remaining scope
-
-Second-device synchronization, full offline/network-loss recovery, cloud-rule rejection matrices, older Android versions, release signing, and Play Store distribution were not verified during this migration. The live test completed a one-photo round; model tests cover larger rounds. The photo draft survives Activity recreation but is not a durable upload queue across process death. Client-computed scoring and anonymous accounts retain the prototype's original limitations.
+Second-device synchronization, Firebase product migration, cloud-rule rejection matrices, poor-network/offline recovery, older Android releases, release signing, and store distribution were not verified in this change. Firestore, Storage, and Anonymous Authentication remain the existing services; changing database products is a separate migration decision.

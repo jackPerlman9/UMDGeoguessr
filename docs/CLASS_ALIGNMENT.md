@@ -2,6 +2,10 @@
 
 Updated December 10, 2026. The app keeps its original package (`edu.umd.geoguessr`), Firebase project, user identities, collection paths, and saved-round format.
 
+For the newer slide-by-slide API review, changes, and explicit scope extensions, see [COURSE_SLIDE_ALIGNMENT.md](COURSE_SLIDE_ALIGNMENT.md).
+
+Locations now use Google Maps `LatLng`, distance uses Android `Location.distanceTo`, and short sound feedback uses `SoundPool`, following the Maps, GPS, and Graphics slides.
+
 ## How it matches the class examples
 
 The activities extend `BaseActivity`, which now extends `AppCompatActivity`. Each screen calls `setContentView`, initializes named controls using `findViewById`, attaches listeners, and updates the view in a named `updateView` method. This is the same controller organization used by Tip Calculator and Mortgage.
@@ -16,7 +20,7 @@ The photo picker uses an `ActivityResultLauncher` with `ActivityResultContracts.
 
 Start with `ChallengesActivity`. Its `initializeViews` finds controls, `initializeListeners` connects user actions, and `updateView` displays model state. `DifficultyHandler` asks the model to change difficulty. `updateChallengeButtons` creates buttons from loaded challenges, similar to TicTacToe's generated board buttons.
 
-Next show `GuessActivity.selectLocation` and `submitGuess`. The controller accepts a map point and asks `GameModel` to score it. The model's `submitGuess` has explicit steps: get the current challenge and guess, compute distance, calculate points, append a result, save the round, and request a cloud score write.
+Next show `GuessActivity.selectLocation` and `submitGuess`. The controller accepts a Google Maps LatLng and asks `GameModel` to score it. The model's `submitGuess` has explicit steps: get the current challenge and guess, compute distance, calculate points, append a result, save the round, and request a cloud score write.
 
 Then show `ResultsActivity.updateView`. It reads the same round and challenge from the model, displays distance and total points, and asks the shared map adapter to show both pins. The ad wrapper follows BannerAdvertisingV4's `AdView`, `AdRequest`, and pause/resume/destroy pattern, with Google's test IDs.
 
@@ -37,7 +41,7 @@ A **model listener** is a function that redraws a screen after data changes. Act
 
 A **repository** is the model's Firebase adapter. `GameModel` calls its simple operations without knowing SDK details. Tests can supply an in-memory replacement. Keeping this adapter behind the model supports the project's requirement that application-data access go through the model.
 
-`GeoApplication` creates one shared model for the process. This serves the same purpose as Mortgage's shared model, but avoids tying it to a particular Activity. Data classes and repository interfaces are retained because they keep shared state consistent and the game rules testable; they were not all demonstrated in the supplied class export.
+`GeoApplication` creates one shared model for the process. This serves the same purpose as Mortgage's shared model, but avoids tying it to a particular Activity. Kotlin Basics slide 49 explicitly teaches data classes, and interfaces are also taught. The exact repository organization and immutable round copies remain app-specific design choices that protect shared state and testability.
 
 ## Firebase remains an intentional extension
 
@@ -57,7 +61,7 @@ The photo draft survives Activity rotation in the shared model; it is still not 
 
 1. `controller/ChallengesActivity.kt`: familiar views and listeners.
 2. `controller/GuessActivity.kt` and `model/GameModel.kt`: input, model update, view update.
-3. `model/GameTypes.kt`: explain the distance and score formulas.
+3. `model/GameTypes.kt`: explain Android distanceTo and the game points rule.
 4. `controller/ResultsActivity.kt`: shared data across screens and advertising.
 5. `controller/SubmitActivity.kt`, `model/PhotoModel.kt`, and `platform/FirebaseRepository.kt`: photo submission.
 6. `model/LocalStores.kt`: local persistence and restore.

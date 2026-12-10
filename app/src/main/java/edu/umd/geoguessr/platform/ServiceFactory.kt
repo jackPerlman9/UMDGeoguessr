@@ -7,7 +7,7 @@ import edu.umd.geoguessr.R
 import edu.umd.geoguessr.model.Challenge
 import edu.umd.geoguessr.model.ChallengeRepository
 import edu.umd.geoguessr.model.Difficulty
-import edu.umd.geoguessr.model.GeoPoint
+import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.model.GuessResult
 import edu.umd.geoguessr.model.Subscription
 
@@ -76,7 +76,7 @@ private class MissingConfiguration : ChallengeRepository {
     override fun submit(
         title: String,
         photo: ByteArray,
-        point: GeoPoint,
+        point: LatLng,
         difficulty: Difficulty,
         done: (String?) -> Unit
     ) {

@@ -1,9 +1,13 @@
 package edu.umd.geoguessr.model
 
+import com.google.android.gms.maps.model.LatLng
 import org.junit.Assert.*
 import org.junit.Test
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.runner.RunWith
 
-/** Pure model tests: no network calls and no writes to the group's Firebase data. */
+/** On-device model tests: no network calls and no writes to the group's Firebase data. */
+@RunWith(AndroidJUnit4::class)
 class GameModelTest {
     private class TestPreferences : Preferences {
         override var difficulty = Difficulty.EASY
@@ -53,7 +57,7 @@ class GameModelTest {
         }
 
         override fun submit(
-            title: String, photo: ByteArray, point: GeoPoint,
+            title: String, photo: ByteArray, point: LatLng,
             difficulty: Difficulty, done: (String?) -> Unit
         ) {
             uploadCount++
@@ -73,9 +77,9 @@ class GameModelTest {
     }
 
     @Test fun knownDistanceAndSymmetry() {
-        val first = GeoPoint(0.0, 0.0)
-        val second = GeoPoint(0.0, 1.0)
-        assertEquals(111194.93, Scoring.distance(first, second), 1.0)
+        val first = LatLng(0.0, 0.0)
+        val second = LatLng(0.0, 1.0)
+        assertEquals(111319.49, Scoring.distance(first, second), 1.0)
         assertEquals(Scoring.distance(first, second), Scoring.distance(second, first), 0.00001)
     }
 
@@ -85,14 +89,17 @@ class GameModelTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun nonfiniteCoordinateRejected() { GeoPoint(Double.NaN, 0.0) }
+    fun nonfiniteCoordinateRejected() {
+        val model = GameModel(TestRepository(), TestPreferences(), MemoryRoundStore())
+        model.updateDraftPoint(LatLng(Double.NaN, 0.0))
+    }
 
     @Test(expected = IllegalArgumentException::class)
     fun negativeDistanceRejected() { Scoring.points(-1.0) }
 
     @Test fun campusBounds() {
         assertTrue(Campus.contains(Campus.center))
-        assertFalse(Campus.contains(GeoPoint(0.0, 0.0)))
+        assertFalse(Campus.contains(LatLng(0.0, 0.0)))
     }
 
     @Test fun preferencesWriteThroughModel() {
@@ -273,8 +280,8 @@ class GameModelTest {
         model.browse()
         model.startRound("1")
         model.selectGuess(Campus.center)
-        assertThrows(IllegalArgumentException::class.java) { model.selectGuess(GeoPoint(0.0, 0.0)) }
-        assertThrows(IllegalArgumentException::class.java) { model.updateDraftPoint(GeoPoint(0.0, 0.0)) }
+        assertThrows(IllegalArgumentException::class.java) { model.selectGuess(LatLng(0.0, 0.0)) }
+        assertThrows(IllegalArgumentException::class.java) { model.updateDraftPoint(LatLng(0.0, 0.0)) }
         assertEquals(Campus.center, store.value!!.selected)
         assertNull(model.draftPoint)
     }

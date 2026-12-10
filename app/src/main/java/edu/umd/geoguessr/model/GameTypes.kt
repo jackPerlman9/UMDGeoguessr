@@ -1,13 +1,10 @@
 package edu.umd.geoguessr.model
 
+import android.location.Location
+import com.google.android.gms.maps.model.LatLng
 import java.util.UUID
-import kotlin.math.asin
-import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Stored names must remain EASY/MEDIUM/HARD to read existing Firebase data. */
 // An enum is a fixed set of choices. displayName is for labels; name (EASY,
@@ -18,18 +15,7 @@ enum class Difficulty(val displayName: String) {
     HARD("Hard")
 }
 
-/** A data class holds a value; Kotlin supplies equality and copy operations. */
-data class GeoPoint(val latitude: Double, val longitude: Double) {
-    // init validates every new point. require throws IllegalArgumentException
-    // for invalid input, which controllers catch when handling out-of-bounds taps.
-    init {
-        require(latitude.isFinite() && longitude.isFinite()) { "Invalid coordinates" }
-        require(latitude in -90.0..90.0 && longitude in -180.0..180.0) {
-            "Invalid coordinates"
-        }
-    }
-}
-
+// Locations use the Google Maps LatLng class taught in Google Maps slides 14 and 26.
 // object declares one shared set of campus constants, not one per screen.
 object Campus {
     const val name = "University of Maryland, College Park"
@@ -38,10 +24,10 @@ object Campus {
     const val north = 39.002
     const val west = -76.957
     const val east = -76.925
-    val center = GeoPoint(38.9869, -76.9426)
+    val center = LatLng(38.9869, -76.9426)
 
     // Both latitude and longitude must lie within the rectangular gameplay area.
-    fun contains(point: GeoPoint): Boolean {
+    fun contains(point: LatLng): Boolean {
         return point.latitude in south..north && point.longitude in west..east
     }
 }
@@ -52,7 +38,7 @@ data class Challenge(
     val id: String,
     val title: String,
     val photo: String,
-    val location: GeoPoint,
+    val location: LatLng,
     val difficulty: Difficulty
 )
 
@@ -61,7 +47,7 @@ data class Challenge(
 data class GuessResult(
     val id: String = UUID.randomUUID().toString(),
     val challenge: Challenge,
-    val guess: GeoPoint,
+    val guess: LatLng,
     val distanceMeters: Double,
     val points: Int
 )
@@ -70,7 +56,7 @@ data class GuessResult(
 data class RoundState(
     val challenges: List<Challenge>,
     val results: List<GuessResult> = emptyList(),
-    val selected: GeoPoint? = null
+    val selected: LatLng? = null
 ) {
     // Reject empty rounds, duplicate challenges, extra results, or results out of
     // challenge order. These rules also protect restored JSON from invalid state.
@@ -101,27 +87,21 @@ data class RoundState(
         }
 }
 
-// Pure calculations: these functions need no Activity, network, or database,
-// which makes distance and point rules straightforward to unit test.
+// Android computes geographic distance; our game defines how meters become points.
 object Scoring {
-    private const val EARTH_RADIUS_METERS = 6_371_000.0
     private const val MAX_POINTS = 5_000
-    // A larger scale would make points drop more slowly with distance.
     private const val SCORE_DISTANCE_SCALE = 250.0
 
-    /** Haversine formula: distance on a sphere, with coordinates in degrees. */
-    fun distance(first: GeoPoint, second: GeoPoint): Double {
-        // Trigonometric functions use radians, while map coordinates arrive in degrees.
-        val latitudeChange = Math.toRadians(second.latitude - first.latitude)
-        val longitudeChange = Math.toRadians(second.longitude - first.longitude)
-        val firstLatitude = Math.toRadians(first.latitude)
-        val secondLatitude = Math.toRadians(second.latitude)
-        val halfChord = sin(latitudeChange / 2).pow(2) +
-            cos(firstLatitude) * cos(secondLatitude) * sin(longitudeChange / 2).pow(2)
-        // Clamp tiny rounding errors into the valid square-root/arcsine range,
-        // then convert the angle between points into meters along Earth's surface.
-        val centralAngle = 2 * asin(sqrt(halfChord.coerceIn(0.0, 1.0)))
-        return EARTH_RADIUS_METERS * centralAngle
+    // GPS slide 21 uses Location.distanceTo for distance in meters.
+    // These Location objects contain chosen coordinates; this does not request device GPS.
+    fun distance(first: LatLng, second: LatLng): Double {
+        val photoLocation = Location("photo")
+        photoLocation.latitude = first.latitude
+        photoLocation.longitude = first.longitude
+        val guessLocation = Location("guess")
+        guessLocation.latitude = second.latitude
+        guessLocation.longitude = second.longitude
+        return photoLocation.distanceTo(guessLocation).toDouble()
     }
 
     // Exponential decay awards 5,000 points at zero meters and decreases smoothly
@@ -168,7 +148,7 @@ interface ChallengeRepository {
     // called multiple times as shared data changes at the selected difficulty.
     fun observe(difficulty: Difficulty, update: (List<Challenge>?, String?) -> Unit): Subscription
     // Create a shared challenge from a title, JPEG bytes, location, and difficulty.
-    fun submit(title: String, photo: ByteArray, point: GeoPoint, difficulty: Difficulty, done: (String?) -> Unit)
+    fun submit(title: String, photo: ByteArray, point: LatLng, difficulty: Difficulty, done: (String?) -> Unit)
     // Persist one completed guess; the existing result ID makes retry safe.
     fun saveScore(result: GuessResult, done: (String?) -> Unit)
 }
