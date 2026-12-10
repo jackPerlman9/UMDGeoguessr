@@ -135,7 +135,8 @@ class MapPanel(
     // Clear the previous markers and redraw from the supplied positions.
     // If GoogleMap is not ready yet, keep the positions and wait for its callback.
     private fun updateMarkers() {
-        val map = googleMap ?: return
+        val map = googleMap
+        if (map == null) return
         map.clear()
         val guess = selectedPoint
         val answer = actualPoint

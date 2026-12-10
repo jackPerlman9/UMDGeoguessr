@@ -15,12 +15,14 @@ import edu.umd.geoguessr.model.GameModel
 open class BaseActivity : AppCompatActivity() {
     // protected exposes these helpers to our Activity subclasses. This cast accesses
     // the custom Application registered in AndroidManifest.xml.
-    protected val app: GeoApplication
-        get() = application as GeoApplication
+    protected fun getApp(): GeoApplication {
+        return application as GeoApplication
+    }
 
     // A getter returns the shared model instead of making a new model for each screen.
-    protected val model: GameModel
-        get() = app.model
+    protected fun getModel(): GameModel {
+        return getApp().getModel()
+    }
 
     // Android calls onCreate when creating or recreating a screen.
     // savedInstanceState is null on a fresh launch and may contain state after recreation.

@@ -35,7 +35,7 @@ Finally show photo submission. `PhotoSelectionHandler` receives the selected doc
 
 ## Explain the extra concepts plainly
 
-A **data class** is a container for related values. For example, a `Challenge` holds an ID, title, photo URL, location, and difficulty. Kotlin supplies equality and `copy`; `RoundState.copy` creates the next round snapshot without changing an older result.
+A **data class** is a container for related values. For example, a `Challenge` holds an ID, title, photo URL, location, and difficulty. Kotlin supplies equality for these containers. The app explicitly calls the RoundState constructor to build the next snapshot; it no longer uses copy().
 
 A **model listener** is an object implementing `GameListener`. Each Activity has a named `GameHandler` whose `onGameChanged` method calls `updateView`. Activities create their handler once, register it using `addGameListener` in `onStart`, and remove it in `onStop`. This resembles a class event listener: an event happens, then the registered handler runs. The extra layer is needed because a Firebase reply can arrive after the original button click.
 
@@ -69,3 +69,5 @@ The photo draft survives Activity rotation in the shared model; it is still not 
 SeekBar and ProgressBar remain the two components your group identified as new to class. SeekBar selects difficulty, and ProgressBar displays completed guesses.
 
 The course comparison was based on the provided export, including its intermediate versions. The app uses features beyond those examples where required for shared photos and reliable state.
+
+Getter syntax now follows Mortgage: getDifficulty(), getSound(), getRound(), getCurrent(), isComplete(), and getTotalPoints(). State fields are private, and ordinary methods expose reads. See SYNTAX_REVIEW.md for the complete construct checklist.

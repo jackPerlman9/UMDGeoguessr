@@ -48,10 +48,10 @@ class CompatibilityTest {
         context.getSharedPreferences("preferences", Context.MODE_PRIVATE).edit()
             .putString("difficulty", "HARD").putBoolean("sound", false).commit()
         val preferences = LocalPreferences(context)
-        assertEquals(Difficulty.HARD, preferences.difficulty)
-        assertFalse(preferences.sound)
-        preferences.difficulty = Difficulty.MEDIUM
-        assertEquals(Difficulty.MEDIUM, LocalPreferences(context).difficulty)
+        assertEquals(Difficulty.HARD, preferences.getDifficulty())
+        assertFalse(preferences.getSound())
+        preferences.setDifficulty(Difficulty.MEDIUM)
+        assertEquals(Difficulty.MEDIUM, LocalPreferences(context).getDifficulty())
     }
 
     @Test fun olderRoundJsonRestoresResultIdAndSelectedPin() {
@@ -69,9 +69,9 @@ class CompatibilityTest {
         val store = LocalRoundStore(context)
         val restored = store.load()!!
         assertEquals("existing-score-id", restored.results[0].id)
-        assertEquals("old-2", restored.current!!.id)
+        assertEquals("old-2", restored.getCurrent()!!.id)
         assertEquals(LatLng(38.987, -76.943), restored.selected)
-        assertEquals(5000, restored.totalPoints)
+        assertEquals(5000, restored.getTotalPoints())
         store.save(restored)
         assertEquals(restored, LocalRoundStore(context).load())
     }

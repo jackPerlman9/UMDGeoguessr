@@ -53,7 +53,7 @@ class SubmitActivity : BaseActivity() {
         )
         // Restore text before attaching the watcher. Subsequent edits update the model
         // so a newly created Activity can recover the draft after rotation.
-        titleInput.setText(model.draftTitle)
+        titleInput.setText(getModel().getDraftTitle())
         titleInput.addTextChangedListener(TitleHandler())
         mapPanel = MapPanel(this, savedInstanceState, MapHandler())
         // image/* lets the picker show supported image documents. PhotoModel later
@@ -77,7 +77,7 @@ class SubmitActivity : BaseActivity() {
     // Ask the model to accept a campus point; show a Toast if validation rejects it.
     private fun selectLocation(point: LatLng) {
         try {
-            model.updateDraftPoint(point)
+            getModel().updateDraftPoint(point)
         } catch (error: IllegalArgumentException) {
             Toast.makeText(this, R.string.location_outside_campus, Toast.LENGTH_SHORT).show()
         }
@@ -87,24 +87,24 @@ class SubmitActivity : BaseActivity() {
     // either JPEG bytes or an error; successful bytes become the shared draft.
     private fun importPhoto(uri: Uri) {
         statusLabel.setText(R.string.preparing_photo)
-        app.photos.importPhoto(uri, PhotoHandler())
+        getApp().getPhotos().importPhoto(uri, PhotoHandler())
     }
 
     // Start validation/upload through GameModel. Close this Activity only after
     // success; a failed submission keeps the draft available for another attempt.
     private fun submitPhoto() {
-        model.submitPhoto(SubmissionHandler())
+        getModel().submitPhoto(SubmissionHandler())
     }
 
     // Register for model changes, including asynchronous import/upload completion.
     override fun onStart() {
         super.onStart()
-        model.addGameListener(gameHandler)
+        getModel().addGameListener(gameHandler)
     }
 
     // Do not redraw the old screen after navigation or rotation.
     override fun onStop() {
-        model.removeGameListener(gameHandler)
+        getModel().removeGameListener(gameHandler)
         super.onStop()
     }
 
@@ -117,30 +117,30 @@ class SubmitActivity : BaseActivity() {
 
     // Display model state and block repeated upload/picker actions while submitting.
     private fun updateView() {
-        statusLabel.text = model.message
-        chooseButton.isEnabled = !model.submitting
-        submitButton.isEnabled = !model.submitting
-        val location = model.draftPoint
+        statusLabel.text = getModel().getMessage()
+        chooseButton.isEnabled = !getModel().getSubmitting()
+        submitButton.isEnabled = !getModel().getSubmitting()
+        val location = getModel().getDraftPoint()
         selectionLabel.text = if (location == null) {
             getString(R.string.select_photo_location)
         } else {
-            getString(R.string.photo_location_selected, model.difficulty.displayName.lowercase())
+            getString(R.string.photo_location_selected, getModel().getDifficulty().displayName.lowercase())
         }
         // Show only the proposed photo location; submission has no separate answer marker.
         mapPanel.show(location, null)
 
-        val photo = model.draftPhoto
+        val photo = getModel().getDraftPhoto()
         // !== compares object identity: redraw when a different byte array is imported.
         if (photo != null && photo !== displayedPhoto) {
             displayedPhoto = photo
-            photoView.setImageBitmap(app.photos.preview(photo))
+            photoView.setImageBitmap(getApp().getPhotos().preview(photo))
         } else if (photo == null) {
             displayedPhoto = null
             photoView.setImageDrawable(null)
         }
         // A successful upload clears the model draft. Clear the old text field as well
         // if this Activity is still on screen when that notification arrives.
-        if (!model.submitting && model.draftTitle.isEmpty() && titleInput.text.isNotEmpty()) {
+        if (!getModel().getSubmitting() && getModel().getDraftTitle().isEmpty() && titleInput.text.isNotEmpty()) {
             titleInput.setText("")
         }
     }
@@ -159,7 +159,7 @@ class SubmitActivity : BaseActivity() {
         override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
         override fun afterTextChanged(text: Editable?) {}
         override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
-            model.updateDraftTitle(text.toString())
+            getModel().updateDraftTitle(text.toString())
         }
     }
 
@@ -190,9 +190,9 @@ class SubmitActivity : BaseActivity() {
     inner class PhotoHandler : PhotoImportListener {
         override fun onResult(bytes: ByteArray?, error: String?) {
             if (bytes != null) {
-                model.updateDraftPhoto(bytes)
+                getModel().updateDraftPhoto(bytes)
             } else if (!isDestroyed && !isFinishing) {
-                statusLabel.text = error ?: getString(R.string.photo_import_failed)
+                statusLabel.text = if (error == null) getString(R.string.photo_import_failed) else error
             }
         }
     }

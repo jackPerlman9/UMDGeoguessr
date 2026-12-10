@@ -13,38 +13,32 @@ class GameModel(
 ) {
     // Read-only properties expose settings/service labels to controllers. Getters
     // delegate to the stores instead of keeping a second, potentially stale setting copy.
-    val serviceDescription: String
-        get() = repository.description
-    val difficulty: Difficulty
-        get() = preferences.difficulty
-    val sound: Boolean
-        get() = preferences.sound
+    fun getServiceDescription(): String {
+        return repository.getDescription()
+    }
+    fun getDifficulty(): Difficulty {
+        return preferences.getDifficulty()
+    }
+    fun getSound(): Boolean {
+        return preferences.getSound()
+    }
 
-    // Public getters let controllers read state. private set forces changes through
+    // Getter methods let controllers read state. Private fields force changes through
     // model actions, where validation, persistence, and notifications happen together.
-    var challenges: List<Challenge> = emptyList()
-        private set
+    private var challenges: List<Challenge> = emptyList()
     // Load the phone's saved round on startup. RoundState? means a round can be absent.
-    var round: RoundState? = store.load()
-        private set
+    private var round: RoundState? = store.load()
     // These values describe current loading/upload status and the player's best score.
     // The message is rendered by whichever screen is observing the model.
-    var message = ""
-        private set
-    var loading = false
-        private set
-    var submitting = false
-        private set
-    var bestScore: Int? = null
-        private set
+    private var message = ""
+    private var loading = false
+    private var submitting = false
+    private var bestScore: Int? = null
     // Submission draft: JPEG bytes, campus pin, and title. It lives in memory so
     // Activity rotation keeps it, but process death does not preserve an unfinished upload.
-    var draftPhoto: ByteArray? = null
-        private set
-    var draftPoint: LatLng? = null
-        private set
-    var draftTitle = ""
-        private set
+    private var draftPhoto: ByteArray? = null
+    private var draftPoint: LatLng? = null
+    private var draftTitle = ""
 
     // Named listener objects follow the implement/create/register pattern from class.
     private val listeners = ArrayList<GameListener>()
@@ -91,7 +85,7 @@ class GameModel(
                 notifyChange()
             }
         }
-        challengeSubscription = repository.observe(difficulty) { items, error ->
+        challengeSubscription = repository.observe(getDifficulty()) { items, error ->
             // A slow reply for an earlier difficulty must not replace this list.
             if (requestedVersion == browseVersion) {
                 loading = false
@@ -118,22 +112,22 @@ class GameModel(
     // Save a changed preference and reload that difficulty's challenges. Selecting
     // the same difficulty avoids an unnecessary subscription restart.
     fun setDifficulty(value: Difficulty) {
-        if (value != difficulty) {
-            preferences.difficulty = value
+        if (value != getDifficulty()) {
+            preferences.setDifficulty(value)
             browse()
         }
     }
 
     // Write the preference through its store and tell visible screens it changed.
     fun setSound(value: Boolean) {
-        preferences.sound = value
+        preferences.setSound(value)
         notifyChange()
     }
 
     // Start with the tapped challenge, then choose up to four other distinct photos.
     // Fewer available photos produce a shorter round; an unknown ID is ignored.
     fun startRound(firstId: String) {
-        // ?: return exits early when no matching challenge exists (the Elvis operator).
+        // Find the requested challenge using an explicit search loop.
         var firstChallenge: Challenge? = null
         val otherChallenges = ArrayList<Challenge>()
         for (challenge in challenges) {
@@ -141,7 +135,7 @@ class GameModel(
             else otherChallenges.add(challenge)
         }
         if (firstChallenge == null) return
-        java.util.Collections.shuffle(otherChallenges)
+        otherChallenges.shuffle()
         val roundChallenges = ArrayList<Challenge>()
         roundChallenges.add(firstChallenge)
         for (challenge in otherChallenges) {
@@ -152,22 +146,25 @@ class GameModel(
         saveRoundAndNotify()
     }
 
-    // Validate bounds before copying the round with its new pin. copy creates a
-    // new data-class snapshot while retaining the other round fields.
+    // Validate bounds, then construct the next round state with its new pin.
     fun selectGuess(point: LatLng) {
         require(Campus.contains(point)) { "Choose a point inside the campus area" }
-        val currentRound = round ?: return
-        if (currentRound.complete) return
-        round = currentRound.copy(selected = point)
+        val currentRound = round
+        if (currentRound == null) return
+        if (currentRound.isComplete()) return
+        round = RoundState(currentRound.challenges, currentRound.results, point)
         saveRoundAndNotify()
     }
 
     // Require a current photo and pin, calculate the result, then persist it.
     // Returning null means nothing could be submitted; a result means success locally.
     fun submitGuess(): GuessResult? {
-        val currentRound = round ?: return null
-        val challenge = currentRound.current ?: return null
-        val guess = currentRound.selected ?: return null
+        val currentRound = round
+        if (currentRound == null) return null
+        val challenge = currentRound.getCurrent()
+        if (challenge == null) return null
+        val guess = currentRound.selected
+        if (guess == null) return null
         val distance = Scoring.distance(challenge.location, guess)
         val result = GuessResult(
             challenge = challenge,
@@ -177,10 +174,7 @@ class GameModel(
         )
         // Appending one result advances RoundState.current to the next photo. Clear
         // the selected pin so the next challenge requires a fresh guess.
-        round = currentRound.copy(
-            results = currentRound.results + result,
-            selected = null
-        )
+        round = RoundState(currentRound.challenges, currentRound.results + result, null)
         saveRoundAndNotify()
         // Cloud saving follows the local save. A network failure can be retried from
         // results without losing the completed guess or awarding points twice.
@@ -197,7 +191,8 @@ class GameModel(
     // Save the newest result under its existing ID. The repository uses this ID
     // as the document name, so a retry addresses the same score record.
     fun saveLatestScore() {
-        val result = round?.results?.lastOrNull() ?: return
+        val result = round?.results?.lastOrNull()
+        if (result == null) return
         if (scoresBeingSaved.contains(result.id)) return
         scoresBeingSaved.add(result.id)
         message = "Saving score…"
@@ -254,11 +249,11 @@ class GameModel(
         notifyChange()
         // Send a snapshot of the draft and current difficulty to the service adapter.
         // It uploads the image and then saves the challenge metadata.
-        repository.submit(title, photo, location, difficulty) { error ->
+        repository.submit(title, photo, location, getDifficulty()) { error ->
             submitting = false
             if (error == null) clearDraft()
             // Retain the draft after a failure so the player can retry it.
-            message = error ?: "Photo submitted. It is now available to other players."
+            message = if (error == null) "Photo submitted. It is now available to other players." else error
             notifyChange()
             done.onResult(error == null)
         }
@@ -275,5 +270,35 @@ class GameModel(
     // Bytes are measured in MiB: 5 * 1024 * 1024 bytes is the maximum upload size.
     companion object {
         const val MAX_PHOTO_BYTES = 5 * 1024 * 1024
+    }
+
+    fun getChallenges(): List<Challenge> {
+
+        return challenges
+
+    }
+    fun getRound(): RoundState? {
+        return round
+    }
+    fun getMessage(): String {
+        return message
+    }
+    fun getLoading(): Boolean {
+        return loading
+    }
+    fun getSubmitting(): Boolean {
+        return submitting
+    }
+    fun getBestScore(): Int? {
+        return bestScore
+    }
+    fun getDraftPhoto(): ByteArray? {
+        return draftPhoto
+    }
+    fun getDraftPoint(): LatLng? {
+        return draftPoint
+    }
+    fun getDraftTitle(): String {
+        return draftTitle
     }
 }

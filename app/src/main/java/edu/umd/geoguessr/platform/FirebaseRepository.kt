@@ -32,7 +32,9 @@ import com.google.firebase.firestore.GeoPoint as FirebasePoint
  * A null error in a completion callback means the operation succeeded.
  */
 class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
-    override val description = "Student photos from Firebase"
+    override fun getDescription(): String {
+        return "Student photos from Firebase"
+    }
     // The service adapter implements the model's repository contract. Auth provides
     // a player ID, Firestore stores small records, and Storage holds JPEG files.
     private val authentication = FirebaseAuth.getInstance(app)
@@ -51,7 +53,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             return
         }
         // Browsing and personal-best requests may start together. Share one sign-in.
-        val pendingSignIn = signInTask ?: authentication.signInAnonymously()
+        val pendingSignIn = if (signInTask == null) authentication.signInAnonymously() else signInTask!!
         signInTask = pendingSignIn
         pendingSignIn.addOnSuccessListener { result ->
             signInTask = null
@@ -59,7 +61,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
         pendingSignIn.addOnFailureListener { error ->
             signInTask = null
-            done.onResult(null, error.localizedMessage ?: "Sign-in failed")
+            done.onResult(null, if (error.localizedMessage == null) "Sign-in failed" else error.localizedMessage!!)
         }
     }
 
@@ -128,13 +130,16 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     // Missing/invalid fields skip that record without discarding the whole list.
     private fun readChallenge(document: DocumentSnapshot): Challenge? {
         return try {
-            val location = document.getGeoPoint("location") ?: return null
-            val photoUrl = document.getString("photo") ?: return null
-            val difficultyName = document.getString("difficulty") ?: return null
+            val location = document.getGeoPoint("location")
+            if (location == null) return null
+            val photoUrl = document.getString("photo")
+            if (photoUrl == null) return null
+            val difficultyName = document.getString("difficulty")
+            if (difficultyName == null) return null
             require(photoUrl.startsWith("https://"))
             Challenge(
                 id = document.id,
-                title = document.getString("title") ?: "Campus photo",
+                title = if (document.getString("title") == null) "Campus photo" else document.getString("title")!!,
                 photo = photoUrl,
                 location = LatLng(location.latitude, location.longitude),
                 difficulty = Difficulty.valueOf(difficultyName)
@@ -218,7 +223,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             .addOnFailureListener { error ->
                 // Avoid an orphaned photo when its challenge cannot be saved.
                 reference.delete()
-                done.onResult(error.localizedMessage ?: "Could not save photo details")
+                done.onResult(if (error.localizedMessage == null) "Could not save photo details" else error.localizedMessage!!)
             }
     }
 
@@ -233,7 +238,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             StorageException.ERROR_BUCKET_NOT_FOUND,
             StorageException.ERROR_PROJECT_NOT_FOUND ->
                 "Photo storage could not be found. Ask the app administrator to check Firebase Storage setup, then try again."
-            else -> failure.localizedMessage ?: "Could not upload photo. Please try again."
+            else -> if (failure.localizedMessage == null) "Could not upload photo. Please try again." else failure.localizedMessage!!
         }
     }
 
@@ -256,7 +261,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                     .collection("scores").document(result.id).set(fields)
                     .addOnSuccessListener { done.onResult(null) }
                     .addOnFailureListener { failure ->
-                        done.onResult(failure.localizedMessage ?: "Could not save score")
+                        done.onResult(if (failure.localizedMessage == null) "Could not save score" else failure.localizedMessage!!)
                     }
             }
         }

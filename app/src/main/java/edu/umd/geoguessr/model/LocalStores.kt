@@ -11,28 +11,30 @@ class LocalPreferences(context: Context) : Preferences {
     // settings belong on the phone rather than in the shared challenge collection.
     private val data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
 
-    // The getter converts the stored enum name back into a Difficulty value.
-    // The setter saves value.name; apply updates memory and schedules a disk write.
-    override var difficulty: Difficulty
-        get() {
-            val storedName = data.getString("difficulty", "EASY")
-            return try {
-                Difficulty.valueOf(storedName ?: "EASY")
-            // Fall back to Easy if an older or damaged stored value is not a known enum name.
-            } catch (error: IllegalArgumentException) {
-                Difficulty.EASY
-            }
+    override fun getDifficulty(): Difficulty {
+        val storedName = data.getString("difficulty", "EASY")
+        if (storedName == null) return Difficulty.EASY
+        try {
+            return Difficulty.valueOf(storedName)
+        } catch (error: IllegalArgumentException) {
+            return Difficulty.EASY
         }
-        set(value) {
-            data.edit().putString("difficulty", value.name).apply()
-        }
+    }
 
-    // Default sound is enabled if the player has not chosen a value yet.
-    override var sound: Boolean
-        get() = data.getBoolean("sound", true)
-        set(value) {
-            data.edit().putBoolean("sound", value).apply()
-        }
+    override fun setDifficulty(value: Difficulty) {
+        data.edit().putString("difficulty", value.name).apply()
+    }
+
+    override fun getSound(): Boolean {
+
+        return data.getBoolean("sound", true)
+
+    }
+
+    override fun setSound(value: Boolean) {
+        data.edit().putBoolean("sound", value).apply()
+    }
+
 }
 
 /** Store a round as JSON. The schema is unchanged, so earlier installs restore. */
@@ -67,7 +69,8 @@ class LocalRoundStore(context: Context) : RoundStore {
     // Rebuild Kotlin data objects from the saved JSON. No state key means no
     // saved round; malformed JSON or failed data validation returns null safely.
     override fun load(): RoundState? {
-        val savedState = data.getString("state", null) ?: return null
+        val savedState = data.getString("state", null)
+        if (savedState == null) return null
         return try {
             val json = JSONObject(savedState)
             val challengeArray = json.getJSONArray("challenges")

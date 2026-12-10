@@ -89,3 +89,5 @@ These files have already been created. Start changes in the controller, model, o
 ## Planned group additions
 
 Firebase Storage is configured. Upload more campus photos. Add future model behavior in GameModel or a new model service, add or adjust XML layouts for views, and register the corresponding controller events. Add domain tests for new game rules and device checks for Android integrations.
+
+- `docs/SYNTAX_REVIEW.md`: Explicit getters, removed shorthand, and remaining course/API syntax inventory.

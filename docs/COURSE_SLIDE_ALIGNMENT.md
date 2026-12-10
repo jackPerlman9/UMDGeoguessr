@@ -102,3 +102,7 @@ PhotoModel uses named Thread/Runnable classes following ServerTask and UIThread.
 This review covers the hand-written application source and its view/configuration connections. It does not claim every line or app-specific helper appears verbatim in a slide, or that the instructor has approved all extensions. The requirements for photo sharing and two new UI components still need APIs beyond the lecture demonstrations. Those differences are recorded rather than presented as taught material.
 
 Validation after this follow-up: 32 device tests, 9 live read-only smoke checks, successful build, and zero lint errors. See TESTING.md.
+
+## Explicit getter and syntax follow-up
+
+See [SYNTAX_REVIEW.md](SYNTAX_REVIEW.md) for the updated accessor methods, removed shorthand, and an explicit inventory of remaining language/API extensions. This supersedes earlier references to round copy() and singleton object utilities.

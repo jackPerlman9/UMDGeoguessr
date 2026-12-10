@@ -1,3 +1,7 @@
+# Getter and syntax follow-up
+
+The getter/constructor/null-guard refactor builds successfully and passes all 32 Android tests with zero failures/errors/skips. Lint reports zero errors and 17 warnings. All nine live read-only smoke checks also passed after the refactor. Current JUnit evidence is validation/getter-tests.xml. This is an API/source refactor; the previous records below retain broader validation history.
+
 # Current validation — named listener follow-up
 
 The explicit class-handler refactor passes **32 Android device tests** (23 model scenarios plus 9 compatibility scenarios), with zero failures/errors/skips. Nine live read-only emulator smoke checks also passed. The build and lint passed; the detailed prior API-change record follows below. No Firebase writes or rules/configuration changes were made during these checks.

@@ -59,11 +59,11 @@ class PhotoModel(context: Context) {
             // including when a read fails.
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
-            return connection.getInputStream().use { readLimited(it, DOWNLOAD_LIMIT) }
+            return readAndClose(connection.getInputStream(), DOWNLOAD_LIMIT)
         }
         val uri = Uri.parse(source)
         val stream = requireNotNull(applicationContext.contentResolver.openInputStream(uri))
-        return stream.use { readLimited(it, DOWNLOAD_LIMIT) }
+        return readAndClose(stream, DOWNLOAD_LIMIT)
     }
 
     // Read and prepare a picked document off the UI thread. done receives either
@@ -83,7 +83,7 @@ class PhotoModel(context: Context) {
             try {
                 jpeg = prepareJpeg(uri)
             } catch (error: Exception) {
-                errorMessage = error.message ?: "Unable to open photo"
+                errorMessage = if (error.message == null) "Unable to open photo" else error.message
             }
             mainThread.post(ImportResult(listener, jpeg, errorMessage))
         }
@@ -103,8 +103,9 @@ class PhotoModel(context: Context) {
     // to JPEG quality 85. The final file must also fit the 5 MiB upload limit.
     private fun prepareJpeg(uri: Uri): ByteArray {
         val stream = requireNotNull(applicationContext.contentResolver.openInputStream(uri))
-        val originalBytes = stream.use { readLimited(it, IMPORT_LIMIT) }
-        val decoded = decode(originalBytes) ?: error("This image could not be read")
+        val originalBytes = readAndClose(stream, IMPORT_LIMIT)
+        val decoded = decode(originalBytes)
+        if (decoded == null) throw IllegalArgumentException("This image could not be read")
         val bitmap = correctOrientation(decoded, originalBytes)
         val output = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)
@@ -171,6 +172,15 @@ class PhotoModel(context: Context) {
 
     // Read in small chunks and reject a file before buffering more than its limit.
     // This bounds byte-array input size; it is not a complete image-memory budget.
+    // finally closes the stream on both successful reads and errors.
+    private fun readAndClose(stream: InputStream, limit: Int): ByteArray {
+        try {
+            return readLimited(stream, limit)
+        } finally {
+            stream.close()
+        }
+    }
+
     private fun readLimited(stream: InputStream, limit: Int): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)

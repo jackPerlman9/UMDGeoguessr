@@ -50,8 +50,8 @@ class ChallengesActivity : BaseActivity() {
 
         // Enum ordinal is the zero-based position: Easy = 0, Medium = 1, Hard = 2.
         // The XML SeekBar max is 2, so its positions match these three entries.
-        difficultyBar.progress = model.difficulty.ordinal
-        soundSwitch.isChecked = model.sound
+        difficultyBar.progress = getModel().getDifficulty().ordinal
+        soundSwitch.isChecked = getModel().getSound()
     }
 
     // A listener runs when the player interacts with a control. Controllers send
@@ -68,7 +68,8 @@ class ChallengesActivity : BaseActivity() {
     // A round with results and no pending pin resumes at its latest result.
     // Otherwise open guessing, where the saved pin can be displayed again.
     private fun resumeRound() {
-        val round = model.round ?: return
+        val round = getModel().getRound()
+        if (round == null) return
         if (round.selected == null && round.results.isNotEmpty()) {
             go(ResultsActivity::class.java)
         } else {
@@ -80,30 +81,30 @@ class ChallengesActivity : BaseActivity() {
     // model state; browse then requests the latest challenges and personal best.
     override fun onStart() {
         super.onStart()
-        model.addGameListener(gameHandler)
-        model.browse()
+        getModel().addGameListener(gameHandler)
+        getModel().browse()
     }
 
     // Unregister when leaving the screen so later replies do not redraw a hidden
     // Activity. Also detach this screen's live challenge subscription.
     override fun onStop() {
-        model.removeGameListener(gameHandler)
-        model.stopBrowsing()
+        getModel().removeGameListener(gameHandler)
+        getModel().stopBrowsing()
         super.onStop()
     }
 
     // Render the model into labels and buttons. This method displays data;
     // Firebase reads and preference writes are performed behind the model.
     private fun updateView() {
-        serviceLabel.text = model.serviceDescription
-        difficultyLabel.text = getString(R.string.difficulty_value, model.difficulty.displayName)
-        statusLabel.text = model.message
+        serviceLabel.text = getModel().getServiceDescription()
+        difficultyLabel.text = getString(R.string.difficulty_value, getModel().getDifficulty().displayName)
+        statusLabel.text = getModel().getMessage()
         // The personal best is nullable: there may be no saved score or no successful reply yet.
-        val bestScore = model.bestScore
+        val bestScore = getModel().getBestScore()
         if (bestScore != null) {
             statusLabel.append(getString(R.string.personal_best, bestScore))
         }
-        resumeButton.visibility = if (model.round == null) View.GONE else View.VISIBLE
+        resumeButton.visibility = if (getModel().getRound() == null) View.GONE else View.VISIBLE
         updateChallengeButtons()
     }
 
@@ -111,7 +112,7 @@ class ChallengesActivity : BaseActivity() {
     // from the latest model collection instead of hard-coding a button per photo.
     private fun updateChallengeButtons() {
         challengeList.removeAllViews()
-        for ((index, challenge) in model.challenges.withIndex()) {
+        for ((index, challenge) in getModel().getChallenges().withIndex()) {
             val button = Button(this)
             button.text = getString(
                 R.string.challenge_button, index + 1, challenge.difficulty.displayName.lowercase()
@@ -129,7 +130,7 @@ class ChallengesActivity : BaseActivity() {
         override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
             // Ignore changes made by initialization code; only a player gesture changes difficulty.
             if (fromUser) {
-                model.setDifficulty(Difficulty.entries[progress])
+                getModel().setDifficulty(Difficulty.entries[progress])
             }
         }
 
@@ -151,7 +152,7 @@ class ChallengesActivity : BaseActivity() {
         override fun onClick(view: View) {
             when (view.id) {
                 R.id.submitPhoto -> go(SubmitActivity::class.java)
-                R.id.retry -> model.browse()
+                R.id.retry -> getModel().browse()
                 R.id.resumeRound -> resumeRound()
             }
         }
@@ -160,14 +161,14 @@ class ChallengesActivity : BaseActivity() {
     // A dynamically generated challenge button carries its stable challenge ID.
     inner class ChallengeHandler(private val challengeId: String) : View.OnClickListener {
         override fun onClick(view: View) {
-            model.startRound(challengeId)
+            getModel().startRound(challengeId)
             go(GuessActivity::class.java)
         }
     }
 
     inner class SoundHandler : CompoundButton.OnCheckedChangeListener {
         override fun onCheckedChanged(button: CompoundButton, checked: Boolean) {
-            model.setSound(checked)
+            getModel().setSound(checked)
         }
     }
 }

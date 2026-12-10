@@ -17,18 +17,20 @@ enum class Difficulty(val displayName: String) {
 
 // Locations use the Google Maps LatLng class taught in Google Maps slides 14 and 26.
 // object declares one shared set of campus constants, not one per screen.
-object Campus {
-    const val name = "University of Maryland, College Park"
-    // Gameplay area around campus, rather than an official property boundary.
-    const val south = 38.975
-    const val north = 39.002
-    const val west = -76.957
-    const val east = -76.925
-    val center = LatLng(38.9869, -76.9426)
+class Campus {
+    companion object {
+        const val name = "University of Maryland, College Park"
+        // Gameplay area around campus, rather than an official property boundary.
+        const val south = 38.975
+        const val north = 39.002
+        const val west = -76.957
+        const val east = -76.925
+        val center = LatLng(38.9869, -76.9426)
 
-    // Both latitude and longitude must lie within the rectangular gameplay area.
-    fun contains(point: LatLng): Boolean {
-        return point.latitude in south..north && point.longitude in west..east
+        // Both latitude and longitude must lie within the rectangular gameplay area.
+        fun contains(point: LatLng): Boolean {
+            return point.latitude in south..north && point.longitude in west..east
+        }
     }
 }
 
@@ -74,46 +76,49 @@ data class RoundState(
     }
 
     // A round is complete when every challenge has a corresponding result.
-    val complete: Boolean
-        get() = results.size == challenges.size
+    fun isComplete(): Boolean {
+        return results.size == challenges.size
+    }
 
-    // The result count is the next unanswered index. getOrNull returns null
-    // instead of throwing when every photo has been answered.
-    val current: Challenge?
-        get() = challenges.getOrNull(results.size)
+    // The result count is the next unanswered index; return null once complete.
+    fun getCurrent(): Challenge? {
+        if (results.size >= challenges.size) return null
+        return challenges[results.size]
+    }
 
     // Compute the total from results so there is no separate total that can go stale.
-    val totalPoints: Int
-        get() {
-            var total = 0
-            for (result in results) total += result.points
-            return total
-        }
+    fun getTotalPoints(): Int {
+        var total = 0
+        for (result in results) total += result.points
+        return total
+    }
 }
 
 // Android computes geographic distance; our game defines how meters become points.
-object Scoring {
-    private const val MAX_POINTS = 5_000
-    private const val SCORE_DISTANCE_SCALE = 250.0
+class Scoring {
+    companion object {
+        private const val MAX_POINTS = 5_000
+        private const val SCORE_DISTANCE_SCALE = 250.0
 
-    // GPS slide 21 uses Location.distanceTo for distance in meters.
-    // These Location objects contain chosen coordinates; this does not request device GPS.
-    fun distance(first: LatLng, second: LatLng): Double {
-        val photoLocation = Location("photo")
-        photoLocation.latitude = first.latitude
-        photoLocation.longitude = first.longitude
-        val guessLocation = Location("guess")
-        guessLocation.latitude = second.latitude
-        guessLocation.longitude = second.longitude
-        return photoLocation.distanceTo(guessLocation).toDouble()
-    }
+        // GPS slide 21 uses Location.distanceTo for distance in meters.
+        // These Location objects contain chosen coordinates; this does not request device GPS.
+        fun distance(first: LatLng, second: LatLng): Double {
+            val photoLocation = Location("photo")
+            photoLocation.latitude = first.latitude
+            photoLocation.longitude = first.longitude
+            val guessLocation = Location("guess")
+            guessLocation.latitude = second.latitude
+            guessLocation.longitude = second.longitude
+            return photoLocation.distanceTo(guessLocation).toDouble()
+        }
 
-    // Exponential decay awards 5,000 points at zero meters and decreases smoothly
-    // as the guess moves away. Round and clamp to the legal integer score range.
-    fun points(meters: Double): Int {
-        require(meters.isFinite() && meters >= 0)
-        val score = MAX_POINTS * exp(-meters / SCORE_DISTANCE_SCALE)
-        return score.roundToInt().coerceIn(0, MAX_POINTS)
+        // Exponential decay awards 5,000 points at zero meters and decreases smoothly
+        // as the guess moves away. Round and clamp to the legal integer score range.
+        fun points(meters: Double): Int {
+            require(meters.isFinite() && meters >= 0)
+            val score = MAX_POINTS * exp(-meters / SCORE_DISTANCE_SCALE)
+            return score.roundToInt().coerceIn(0, MAX_POINTS)
+        }
     }
 }
 
@@ -121,8 +126,10 @@ object Scoring {
 // An interface describes operations without choosing storage technology.
 // LocalPreferences implements this contract; tests can supply a small fake.
 interface Preferences {
-    var difficulty: Difficulty
-    var sound: Boolean
+    fun getDifficulty(): Difficulty
+    fun setDifficulty(value: Difficulty)
+    fun getSound(): Boolean
+    fun setSound(value: Boolean)
 }
 
 // The model saves/loads rounds through this contract. A null round represents no saved game.
@@ -140,7 +147,7 @@ fun interface Subscription {
 // GameModel depends on this service contract, not Firebase SDK classes.
 // Callbacks return later: a null error String means the operation succeeded.
 interface ChallengeRepository {
-    val description: String
+    fun getDescription(): String
 
     // Default implementation reports no best score. FirebaseRepository overrides
     // it to read the current player's highest-scoring guess.

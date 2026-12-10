@@ -10,8 +10,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GameModelTest {
     private class TestPreferences : Preferences {
-        override var difficulty = Difficulty.EASY
-        override var sound = true
+        private var difficulty = Difficulty.EASY
+        override fun getDifficulty(): Difficulty { return difficulty }
+        override fun setDifficulty(value: Difficulty) { difficulty = value }
+        private var sound = true
+        override fun getSound(): Boolean { return sound }
+        override fun setSound(value: Boolean) { sound = value }
     }
 
     private class MemoryRoundStore : RoundStore {
@@ -21,7 +25,7 @@ class GameModelTest {
     }
 
     private class TestRepository : ChallengeRepository {
-        override val description = "Test"
+        override fun getDescription(): String { return "Test" }
         val challenges = (1..6).map {
             Challenge("$it", "Photo $it", "https://example.com/test.jpg", Campus.center, Difficulty.EASY)
         }
@@ -107,8 +111,8 @@ class GameModelTest {
         val model = GameModel(TestRepository(), preferences, MemoryRoundStore())
         model.setDifficulty(Difficulty.HARD)
         model.setSound(false)
-        assertEquals(Difficulty.HARD, preferences.difficulty)
-        assertFalse(preferences.sound)
+        assertEquals(Difficulty.HARD, preferences.getDifficulty())
+        assertFalse(preferences.getSound())
     }
 
     @Test fun staleDifficultyCallbackCannotReplaceCurrentList() {
@@ -117,8 +121,8 @@ class GameModelTest {
         model.browse()
         model.setDifficulty(Difficulty.HARD)
         repository.listCallbacks[0].onResult(emptyList(), "stale error")
-        assertEquals(6, model.challenges.size)
-        assertFalse(model.message.contains("stale"))
+        assertEquals(6, model.getChallenges().size)
+        assertFalse(model.getMessage().contains("stale"))
         assertEquals(1, repository.cancelledListeners)
     }
 
@@ -126,9 +130,9 @@ class GameModelTest {
         val model = GameModel(TestRepository(), TestPreferences(), MemoryRoundStore())
         model.browse()
         model.startRound("3")
-        assertEquals("3", model.round!!.current!!.id)
-        assertEquals(5, model.round!!.challenges.size)
-        assertEquals(5, model.round!!.challenges.map { it.id }.distinct().size)
+        assertEquals("3", model.getRound()!!.getCurrent()!!.id)
+        assertEquals(5, model.getRound()!!.challenges.size)
+        assertEquals(5, model.getRound()!!.challenges.map { it.id }.distinct().size)
     }
 
     @Test fun guessingRequiresPinAndCannotDoubleSubmit() {
@@ -143,7 +147,7 @@ class GameModelTest {
         assertNull(model.submitGuess())
         assertEquals(1, repository.savedScores.size)
         assertEquals(1, store.value!!.results.size)
-        assertEquals(5000, store.value!!.totalPoints)
+        assertEquals(5000, store.value!!.getTotalPoints())
     }
 
     @Test fun completedRoundStopsAtFiveAndRestoresSharedData() {
@@ -156,10 +160,10 @@ class GameModelTest {
             model.selectGuess(Campus.center)
             assertNotNull(model.submitGuess())
         }
-        assertTrue(model.round!!.complete)
+        assertTrue(model.getRound()!!.isComplete())
         assertNull(model.submitGuess())
-        assertEquals(25000, model.round!!.totalPoints)
-        assertEquals(model.round, GameModel(repository, TestPreferences(), store).round)
+        assertEquals(25000, model.getRound()!!.getTotalPoints())
+        assertEquals(model.getRound(), GameModel(repository, TestPreferences(), store).getRound())
     }
 
     @Test fun submissionValidatesAndClearsDraftOnSuccess() {
@@ -170,9 +174,9 @@ class GameModelTest {
         validDraft(model)
         model.submitPhoto { assertTrue(it) }
         assertEquals(1, repository.uploadCount)
-        assertNull(model.draftPhoto)
-        assertNull(model.draftPoint)
-        assertEquals("", model.draftTitle)
+        assertNull(model.getDraftPhoto())
+        assertNull(model.getDraftPoint())
+        assertEquals("", model.getDraftTitle())
     }
 
     @Test fun scoreRetryUsesSameDocumentId() {
@@ -183,11 +187,11 @@ class GameModelTest {
         repository.scoreError = "Offline"
         model.selectGuess(Campus.center)
         model.submitGuess()
-        assertTrue(model.message.contains("not saved"))
+        assertTrue(model.getMessage().contains("not saved"))
         repository.scoreError = null
         model.saveLatestScore()
         assertEquals(repository.savedScores[0].id, repository.savedScores[1].id)
-        assertEquals("Score saved.", model.message)
+        assertEquals("Score saved.", model.getMessage())
     }
 
     @Test fun invalidRoundResultOrderRejected() {
@@ -205,7 +209,7 @@ class GameModelTest {
         model.browse()
         model.stopBrowsing()
         repository.listCallbacks[0].onResult(emptyList(), null)
-        assertEquals(6, model.challenges.size)
+        assertEquals(6, model.getChallenges().size)
     }
 
     @Test fun failedUploadRetainsDraftAndCanBeRetried() {
@@ -214,14 +218,14 @@ class GameModelTest {
         validDraft(model)
         repository.uploadError = "Network unavailable"
         model.submitPhoto { assertFalse(it) }
-        assertEquals("Library", model.draftTitle)
-        assertNotNull(model.draftPhoto)
-        assertEquals(Campus.center, model.draftPoint)
-        assertFalse(model.submitting)
+        assertEquals("Library", model.getDraftTitle())
+        assertNotNull(model.getDraftPhoto())
+        assertEquals(Campus.center, model.getDraftPoint())
+        assertFalse(model.getSubmitting())
         repository.uploadError = null
         model.submitPhoto { assertTrue(it) }
         assertEquals(2, repository.uploadCount)
-        assertNull(model.draftPhoto)
+        assertNull(model.getDraftPhoto())
     }
 
     @Test fun secondTapCannotStartAnotherPendingUpload() {
@@ -232,10 +236,10 @@ class GameModelTest {
         model.submitPhoto { assertTrue(it) }
         model.submitPhoto { fail("Duplicate request should not start") }
         assertEquals(1, repository.uploadCount)
-        assertTrue(model.submitting)
+        assertTrue(model.getSubmitting())
         repository.pendingUpload!!.onResult(null)
-        assertFalse(model.submitting)
-        assertNull(model.draftPhoto)
+        assertFalse(model.getSubmitting())
+        assertNull(model.getDraftPhoto())
     }
 
     @Test fun retryCannotDuplicateAPendingScoreWrite() {
@@ -249,7 +253,7 @@ class GameModelTest {
         model.saveLatestScore()
         assertEquals(1, repository.savedScores.size)
         repository.pendingScore!!.onResult(null)
-        assertEquals("Score saved.", model.message)
+        assertEquals("Score saved.", model.getMessage())
     }
 
     @Test fun aSingleAvailablePhotoCompletesAOnePhotoRound() {
@@ -260,8 +264,8 @@ class GameModelTest {
         model.startRound("1")
         model.selectGuess(Campus.center)
         model.submitGuess()
-        assertTrue(model.round!!.complete)
-        assertEquals(1, model.round!!.results.size)
+        assertTrue(model.getRound()!!.isComplete())
+        assertEquals(1, model.getRound()!!.results.size)
     }
 
     @Test fun stalePersonalBestCallbackIsIgnored() {
@@ -271,7 +275,7 @@ class GameModelTest {
         model.setDifficulty(Difficulty.HARD)
         repository.bestCallbacks[1].onResult(2000, null)
         repository.bestCallbacks[0].onResult(5000, null)
-        assertEquals(2000, model.bestScore)
+        assertEquals(2000, model.getBestScore())
     }
 
     @Test fun outsideCampusInputCannotChangeSavedPinOrDraft() {
@@ -283,7 +287,7 @@ class GameModelTest {
         assertThrows(IllegalArgumentException::class.java) { model.selectGuess(LatLng(0.0, 0.0)) }
         assertThrows(IllegalArgumentException::class.java) { model.updateDraftPoint(LatLng(0.0, 0.0)) }
         assertEquals(Campus.center, store.value!!.selected)
-        assertNull(model.draftPoint)
+        assertNull(model.getDraftPoint())
     }
 
     @Test fun aHandlerCanUnregisterDuringNotification() {

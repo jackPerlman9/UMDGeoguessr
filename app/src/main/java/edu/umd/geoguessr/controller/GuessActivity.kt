@@ -34,13 +34,14 @@ class GuessActivity : BaseActivity() {
     private var requestedPhoto: String? = null
     private var photoReady = false
     // This function is registered with the model so state changes trigger a redraw.
+    private var screenReady = false
     private val gameHandler = GameHandler()
 
     // Require an existing round before showing controls. This guard also handles
     // a screen being recreated when no usable saved round exists.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (model.round == null) {
+        if (getModel().getRound() == null) {
             finish()
             return
         }
@@ -50,6 +51,7 @@ class GuessActivity : BaseActivity() {
         // MapHandler receives Google Maps taps through its named SDK listener.
         // passes the Google Maps LatLng directly to the model.
         mapPanel = MapPanel(this, savedInstanceState, MapHandler())
+        screenReady = true
         val buttonHandler = ButtonHandler()
         guessButton.setOnClickListener(buttonHandler)
         findViewById<Button>(R.id.back).setOnClickListener(buttonHandler)
@@ -69,7 +71,7 @@ class GuessActivity : BaseActivity() {
     // a short Toast message instead of crashing the Activity.
     private fun selectLocation(point: LatLng) {
         try {
-            model.selectGuess(point)
+            getModel().selectGuess(point)
         } catch (error: IllegalArgumentException) {
             Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
         }
@@ -78,8 +80,8 @@ class GuessActivity : BaseActivity() {
     // The model computes and saves the result. If it returns null, required
     // guess data is missing, so stay on this screen without navigating.
     private fun submitGuess() {
-        if (model.submitGuess() == null) return
-        if (model.sound) playGuessSound()
+        if (getModel().submitGuess() == null) return
+        if (getModel().getSound()) playGuessSound()
         // Results reads the same shared round. Finish this guessing screen so Back
         // does not reopen an already submitted guess.
         go(ResultsActivity::class.java)
@@ -103,30 +105,30 @@ class GuessActivity : BaseActivity() {
         if (pool.load(applicationContext, R.raw.guess_sound, 1) == 0) pool.release()
     }
 
-    // Register only after map setup succeeded. ::mapPanel.isInitialized checks
-    // whether lateinit was assigned, because onCreate can return early.
+    // Register only after screen setup succeeded; onCreate can return early.
     override fun onStart() {
         super.onStart()
-        if (::mapPanel.isInitialized) model.addGameListener(gameHandler)
+        if (screenReady) getModel().addGameListener(gameHandler)
     }
 
     // Stop model-driven redraws while this Activity is no longer visible.
     override fun onStop() {
-        model.removeGameListener(gameHandler)
+        getModel().removeGameListener(gameHandler)
         super.onStop()
     }
 
     // Drop map event listeners when this Activity is destroyed.
     // SupportMapFragment itself handles the Google Map lifecycle.
     override fun onDestroy() {
-        if (::mapPanel.isInitialized) mapPanel.release()
+        if (screenReady) mapPanel.release()
         super.onDestroy()
     }
 
     // Read one round snapshot and render progress, selected pin, photo, and button state.
     private fun updateView() {
-        val round = model.round ?: return
-        if (round.complete) {
+        val round = getModel().getRound()
+        if (round == null) return
+        if (round.isComplete()) {
             guessButton.isEnabled = false
             return
         }
@@ -144,7 +146,9 @@ class GuessActivity : BaseActivity() {
         // Only show the player's pin here. Passing no answer keeps the actual location hidden.
         mapPanel.show(round.selected, null)
 
-        val challenge = round.current ?: return
+        val challenge = round.getCurrent()
+
+        if (challenge == null) return
         // Request an image only when its source changes; model notifications should
         // not repeatedly download the same photo.
         if (challenge.photo != requestedPhoto) {
@@ -157,7 +161,7 @@ class GuessActivity : BaseActivity() {
 
     // PhotoModel handles network/decoding work, then delivers its callback on the UI thread.
     private fun loadChallengePhoto(source: String) {
-        app.photos.load(source, PhotoHandler(source))
+        getApp().getPhotos().load(source, PhotoHandler(source))
     }
 
     // This runs after image loading finishes, possibly much later than the original request.
@@ -168,7 +172,7 @@ class GuessActivity : BaseActivity() {
         photoView.setImageBitmap(bitmap)
         if (bitmap == null) hintLabel.setText(R.string.photo_unavailable)
         // Both a loaded photo and a selected pin are required before the button can submit.
-        guessButton.isEnabled = photoReady && model.round?.selected != null
+        guessButton.isEnabled = photoReady && getModel().getRound()?.selected != null
     }
 
     // Step 1: implement the listener; the field above creates its handler object.

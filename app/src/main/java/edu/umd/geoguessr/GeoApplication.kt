@@ -11,14 +11,12 @@ import edu.umd.geoguessr.platform.ServiceFactory
 class GeoApplication : Application() {
     // Android creates this Application before the screens. All controllers get the same
     // GameModel instance, so changing screens does not create a separate round.
-    // lateinit means onCreate assigns the object before a screen uses it; private set
-    // lets screens read the property but prevents them from replacing the shared model.
-    lateinit var model: GameModel
-        private set
+    // lateinit means onCreate assigns the object before a screen uses it.
+    // Getter methods expose the shared model without allowing screens to replace it.
+    private lateinit var model: GameModel
 
     // Image reading and conversion are shared too, keeping file/network work out of controllers.
-    lateinit var photos: PhotoModel
-        private set
+    private lateinit var photos: PhotoModel
 
     // Connect the real service adapter and local stores to the model once per app process.
     // The stores reload settings and the saved round when a new process starts.
@@ -31,5 +29,11 @@ class GeoApplication : Application() {
 
         model = GameModel(repository, preferences, roundStore)
         photos = PhotoModel(this)
+    }
+    fun getModel(): GameModel {
+        return model
+    }
+    fun getPhotos(): PhotoModel {
+        return photos
     }
 }
