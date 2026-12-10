@@ -68,61 +68,53 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     // Read only this player's scores, ordered highest first. limit(1) fetches the
     // best individual guess, rather than calculating a total for all rounds.
     override fun bestScore(done: BestScoreListener) {
-        signedIn { playerId, error ->
-            if (error != null) {
-                done.onResult(null, error)
-            } else {
-                database.collection("players").document(playerId!!).collection("scores")
-                    .orderBy("points", Query.Direction.DESCENDING).limit(1).get()
-                    .addOnSuccessListener { snapshot ->
-                        val bestDocument = snapshot.documents.firstOrNull()
-                        val points = bestDocument?.getLong("points")?.toInt()
-                        done.onResult(points, null)
-                    }
-                    .addOnFailureListener { failure -> done.onResult(null, failure.localizedMessage) }
-            }
-        }
+        signedIn(BestScoreSignInHandler(done))
     }
 
     // Subscribe to shared challenges at one difficulty. Unlike a one-time get,
     // a snapshot listener reports the initial data and later matching data changes.
     override fun observe(
-        difficulty: Difficulty,
+        difficulty: Int,
         update: ChallengeListener
     ): Subscription {
-        // Cancellation can happen while sign-in is still pending. Check this flag
-        // before attaching or forwarding a listener so an old screen receives no updates.
-        var cancelled = false
-        var firebaseListener: ListenerRegistration? = null
-        signedIn { _, error ->
-            if (!cancelled) {
-                if (error != null) {
-                    update.onResult(null, error)
-                } else {
-                    // Use the stored enum name (EASY/MEDIUM/HARD). Limit the browser to 100
-                    // matching records; GameModel sorts the returned list for display.
-                    val query = database.collection("challenges")
-                        .whereEqualTo("difficulty", difficulty.name).limit(100)
-                    firebaseListener = query.addSnapshotListener { snapshot, failure ->
-                        if (!cancelled) {
-                            val challenges = mutableListOf<Challenge>()
-                            if (snapshot != null) {
-                                for (document in snapshot.documents) {
-                                    val challenge = readChallenge(document)
-                                    if (challenge != null) challenges.add(challenge)
-                                }
-                            }
-                            update.onResult(challenges, failure?.localizedMessage)
-                        }
-                    }
+        val handler = ChallengeSignInHandler(difficulty, update)
+        signedIn(handler)
+        return handler
+    }
+
+    private inner class ChallengeSignInHandler(
+        private val difficulty: Int,
+        private val update: ChallengeListener
+    ) : SignInListener, Subscription, com.google.firebase.firestore.EventListener<com.google.firebase.firestore.QuerySnapshot> {
+        private var cancelled = false
+        private var registration: ListenerRegistration? = null
+
+        override fun onResult(playerId: String?, error: String?) {
+            if (cancelled) return
+            if (error != null) {
+                update.onResult(null, error)
+                return
+            }
+            registration = database.collection("challenges")
+                .whereEqualTo("difficulty", Difficulty.getStoredName(difficulty)).limit(100)
+                .addSnapshotListener(this)
+        }
+
+        override fun onEvent(snapshot: com.google.firebase.firestore.QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException?) {
+            if (cancelled) return
+            val challenges = ArrayList<Challenge>()
+            if (snapshot != null) {
+                for (document in snapshot.documents) {
+                    val challenge = readChallenge(document)
+                    if (challenge != null) challenges.add(challenge)
                 }
             }
+            update.onResult(challenges, error?.localizedMessage)
         }
-        // Return a small model-level cancellation handle instead of exposing
-        // Firebase's ListenerRegistration to controllers.
-        return Subscription {
+
+        override fun cancel() {
             cancelled = true
-            firebaseListener?.remove()
+            registration?.remove()
         }
     }
 
@@ -142,7 +134,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 title = if (document.getString("title") == null) "Campus photo" else document.getString("title")!!,
                 photo = photoUrl,
                 location = LatLng(location.latitude, location.longitude),
-                difficulty = Difficulty.valueOf(difficultyName)
+                difficulty = Difficulty.fromStoredName(difficultyName)
             )
         } catch (error: Exception) {
             // A malformed record should not prevent other challenges from loading.
@@ -156,16 +148,10 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         title: String,
         photo: ByteArray,
         point: LatLng,
-        difficulty: Difficulty,
+        difficulty: Int,
         done: CompletionListener
     ) {
-        signedIn { playerId, error ->
-            if (error != null) {
-                done.onResult(error)
-            } else {
-                uploadPhoto(playerId!!, title, photo, point, difficulty, done)
-            }
-        }
+        signedIn(UploadSignInHandler(title, photo, point, difficulty, done))
     }
 
     // Create one ID for the new challenge and its JPEG filename. Upload bytes
@@ -175,7 +161,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         title: String,
         photo: ByteArray,
         point: LatLng,
-        difficulty: Difficulty,
+        difficulty: Int,
         done: CompletionListener
     ) {
         val challengeId = UUID.randomUUID().toString()
@@ -203,7 +189,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         title: String,
         photoUrl: String,
         point: LatLng,
-        difficulty: Difficulty,
+        difficulty: Int,
         reference: StorageReference,
         done: CompletionListener
     ) {
@@ -214,7 +200,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             "title" to title,
             "photo" to photoUrl,
             "location" to FirebasePoint(point.latitude, point.longitude),
-            "difficulty" to difficulty.name,
+            "difficulty" to Difficulty.getStoredName(difficulty),
             "createdBy" to playerId,
             "createdAt" to FieldValue.serverTimestamp()
         )
@@ -245,7 +231,38 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     // Store a result under players/{playerId}/scores/{resultId}. The UID scopes
     // the record to the current player, and Firebase rules enforce that ownership.
     override fun saveScore(result: GuessResult, done: CompletionListener) {
-        signedIn { playerId, error ->
+        signedIn(ScoreSignInHandler(result, done))
+    }
+
+    private inner class BestScoreSignInHandler(private val done: BestScoreListener) : SignInListener {
+        override fun onResult(playerId: String?, error: String?) {
+            if (error != null) {
+                done.onResult(null, error)
+            } else {
+                database.collection("players").document(playerId!!).collection("scores")
+                    .orderBy("points", Query.Direction.DESCENDING).limit(1).get()
+                    .addOnSuccessListener { snapshot ->
+                        val bestDocument = snapshot.documents.firstOrNull()
+                        val points = bestDocument?.getLong("points")?.toInt()
+                        done.onResult(points, null)
+                    }
+                    .addOnFailureListener { failure -> done.onResult(null, failure.localizedMessage) }
+            }
+        }
+    }
+
+    private inner class UploadSignInHandler(private val title: String, private val photo: ByteArray, private val point: LatLng, private val difficulty: Int, private val done: CompletionListener) : SignInListener {
+        override fun onResult(playerId: String?, error: String?) {
+            if (error != null) {
+                done.onResult(error)
+            } else {
+                uploadPhoto(playerId!!, title, photo, point, difficulty, done)
+            }
+        }
+    }
+
+    private inner class ScoreSignInHandler(private val result: GuessResult, private val done: CompletionListener) : SignInListener {
+        override fun onResult(playerId: String?, error: String?) {
             if (error != null) {
                 done.onResult(error)
             } else {

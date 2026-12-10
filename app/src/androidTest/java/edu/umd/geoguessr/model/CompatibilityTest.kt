@@ -95,12 +95,15 @@ class CompatibilityTest {
         var failure: String? = null
         var callbackOnMainThread = false
         val photos = PhotoModel(targetContext)
-        photos.importPhoto(Uri.fromFile(file)) { bytes, error ->
-            imported = bytes
-            failure = error
-            callbackOnMainThread = Looper.myLooper() == Looper.getMainLooper()
-            completed.countDown()
+        class ImportHandler1 : PhotoImportListener {
+            override fun onResult(bytes: ByteArray?, error: String?) {
+                imported = bytes
+                failure = error
+                callbackOnMainThread = Looper.myLooper() == Looper.getMainLooper()
+                completed.countDown()
+            }
         }
+        photos.importPhoto(Uri.fromFile(file), ImportHandler1())
         assertTrue(completed.await(10, TimeUnit.SECONDS))
         assertNull(failure)
         assertTrue(callbackOnMainThread)
@@ -116,11 +119,14 @@ class CompatibilityTest {
         val completed = CountDownLatch(1)
         var imported: ByteArray? = null
         var failure: String? = null
-        PhotoModel(targetContext).importPhoto(Uri.fromFile(file)) { bytes, error ->
-            imported = bytes
-            failure = error
-            completed.countDown()
+        class ImportHandler2 : PhotoImportListener {
+            override fun onResult(bytes: ByteArray?, error: String?) {
+                imported = bytes
+                failure = error
+                completed.countDown()
+            }
         }
+        PhotoModel(targetContext).importPhoto(Uri.fromFile(file), ImportHandler2())
         assertTrue(completed.await(10, TimeUnit.SECONDS))
         assertNull(imported)
         assertNotNull(failure)
@@ -134,10 +140,13 @@ class CompatibilityTest {
         }
         val completed = CountDownLatch(1)
         var failure: String? = null
-        PhotoModel(targetContext).importPhoto(Uri.fromFile(file)) { _, error ->
-            failure = error
-            completed.countDown()
+        class ImportHandler3 : PhotoImportListener {
+            override fun onResult(ignored: ByteArray?, error: String?) {
+                failure = error
+                completed.countDown()
+            }
         }
+        PhotoModel(targetContext).importPhoto(Uri.fromFile(file), ImportHandler3())
         assertTrue(completed.await(10, TimeUnit.SECONDS))
         assertEquals("Image is too large", failure)
     }
@@ -172,6 +181,26 @@ class CompatibilityTest {
         } finally {
             pool.release()
         }
+    }
+
+    @Test fun integerDifficultiesPreserveAllExistingStoredNames() {
+        val names = arrayOf("EASY", "MEDIUM", "HARD")
+        for (value in Difficulty.EASY..Difficulty.HARD) {
+            assertEquals(names[value], Difficulty.getStoredName(value))
+            assertEquals(value, Difficulty.fromStoredName(names[value]))
+            LocalPreferences(context).setDifficulty(value)
+            assertEquals(names[value], context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+                .getString("difficulty", null))
+            assertEquals(value, LocalPreferences(context).getDifficulty())
+        }
+        assertThrows(IllegalArgumentException::class.java) { Difficulty.fromStoredName("UNKNOWN") }
+    }
+
+    @Test fun invalidIntegerDifficultyDoesNotChangePlayerPreference() {
+        val preferences = LocalPreferences(context)
+        preferences.setDifficulty(Difficulty.MEDIUM)
+        assertThrows(IllegalArgumentException::class.java) { preferences.setDifficulty(3) }
+        assertEquals(Difficulty.MEDIUM, preferences.getDifficulty())
     }
 
     private fun temporaryFile(suffix: String): File {

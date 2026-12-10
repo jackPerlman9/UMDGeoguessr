@@ -1,3 +1,11 @@
+# Integer difficulty and ordinary interfaces — current validation
+
+All **34 Android device tests** pass with zero failures/errors/skips: 23 model scenarios and 11 compatibility scenarios. The new checks verify all three existing stored difficulty strings round-trip through integer constants and invalid values cannot overwrite player preferences. The application build and lint pass; lint has zero errors and 17 warnings.
+
+The enum and Kotlin fun-interface declarations were removed from application and device-test source. Named result and cancellation handlers retain the existing stale-reply, retry, upload, and listener lifecycle checks. Current evidence is validation/constants-handler-tests.xml. All nine read-only live smoke checks passed, exercising Firebase browsing, slider selection, campus map selection, local validation, and document-picker navigation without cloud writes. No Firebase configuration, rules, or stored records were changed by this refactor.
+
+The prior validation records follow for history.
+
 # Getter and syntax follow-up
 
 The getter/constructor/null-guard refactor builds successfully and passes all 32 Android tests with zero failures/errors/skips. Lint reports zero errors and 17 warnings. All nine live read-only smoke checks also passed after the refactor. Current JUnit evidence is validation/getter-tests.xml. This is an API/source refactor; the previous records below retain broader validation history.

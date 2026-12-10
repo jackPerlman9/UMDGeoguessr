@@ -71,11 +71,11 @@ private class MissingConfiguration : ChallengeRepository {
     // Immediately report the setup problem; the empty cancellation handle has
     // no active Firebase listener to detach.
     override fun observe(
-        difficulty: Difficulty,
+        difficulty: Int,
         update: ChallengeListener
     ): Subscription {
         update.onResult(null, error)
-        return Subscription { }
+        return EmptySubscription()
     }
 
     // Report the configuration error instead of attempting a photo write.
@@ -83,7 +83,7 @@ private class MissingConfiguration : ChallengeRepository {
         title: String,
         photo: ByteArray,
         point: LatLng,
-        difficulty: Difficulty,
+        difficulty: Int,
         done: CompletionListener
     ) {
         done.onResult(error)
@@ -92,5 +92,8 @@ private class MissingConfiguration : ChallengeRepository {
     // Report the same setup error if a saved round attempts a score retry.
     override fun saveScore(result: GuessResult, done: CompletionListener) {
         done.onResult(error)
+    }
+    private class EmptySubscription : Subscription {
+        override fun cancel() { }
     }
 }

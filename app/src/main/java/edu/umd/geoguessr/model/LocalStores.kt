@@ -11,18 +11,18 @@ class LocalPreferences(context: Context) : Preferences {
     // settings belong on the phone rather than in the shared challenge collection.
     private val data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
 
-    override fun getDifficulty(): Difficulty {
+    override fun getDifficulty(): Int {
         val storedName = data.getString("difficulty", "EASY")
         if (storedName == null) return Difficulty.EASY
         try {
-            return Difficulty.valueOf(storedName)
+            return Difficulty.fromStoredName(storedName)
         } catch (error: IllegalArgumentException) {
             return Difficulty.EASY
         }
     }
 
-    override fun setDifficulty(value: Difficulty) {
-        data.edit().putString("difficulty", value.name).apply()
+    override fun setDifficulty(value: Int) {
+        data.edit().putString("difficulty", Difficulty.getStoredName(value)).apply()
     }
 
     override fun getSound(): Boolean {
@@ -117,18 +117,18 @@ class LocalRoundStore(context: Context) : RoundStore {
         json.put("title", challenge.title)
         json.put("photo", challenge.photo)
         json.put("point", writePoint(challenge.location))
-        json.put("difficulty", challenge.difficulty.name)
+        json.put("difficulty", Difficulty.getStoredName(challenge.difficulty))
         return json
     }
 
-    // Convert stored field values into a typed Challenge and its difficulty enum.
+    // Convert stored field values into a typed Challenge and its integer difficulty value.
     private fun readChallenge(json: JSONObject): Challenge {
         return Challenge(
             id = json.getString("id"),
             title = json.getString("title"),
             photo = json.getString("photo"),
             location = readPoint(json.getJSONObject("point")),
-            difficulty = Difficulty.valueOf(json.getString("difficulty"))
+            difficulty = Difficulty.fromStoredName(json.getString("difficulty"))
         )
     }
 

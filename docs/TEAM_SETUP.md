@@ -57,7 +57,7 @@ Before opening a pull request, run these checks from the project root:
 
 ```sh
 ./gradlew :app:assembleDebug :app:lintDebug
-# With a running emulator, run the 31 model/compatibility tests:
+# With a running emulator, run the 34 model/compatibility tests:
 ./gradlew :app:connectedDebugAndroidTest
 ```
 

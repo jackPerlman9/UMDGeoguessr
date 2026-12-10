@@ -79,7 +79,7 @@ The function-valued observer collection was replaced with `ArrayList<GameListene
 
 Every screen now declares ButtonHandler; challenge buttons use ChallengeHandler to retain their challenge ID. SoundHandler implements CompoundButton.OnCheckedChangeListener. Guess/submission MapHandler implements GoogleMap.OnMapClickListener; MapPanel's PoiHandler forwards building-label taps through that SDK listener. PhotoHandler and SubmissionHandler implement named result contracts. PhotoSelectionHandler, TitleHandler, DifficultyHandler, and BannerHandler retain the corresponding Android listener interfaces.
 
-The former app callback declarations such as `(Bitmap?) -> Unit` and `(String?) -> Unit` now have named contracts in ServiceListeners.kt. Kotlin's `fun interface` marks a single-method functional interface so internal/test callbacks can use the lambda alternative explicitly taught on Tic Tac Toe slide 46. It is a language feature implementing that concept; the exact declaration syntax is an extension to the slide examples. The controllers instantiate named handlers rather than using that shortcut for photo/submission results. Remaining SDK lambdas are listener implementations, not a second observer framework.
+The former app callback declarations such as `(Bitmap?) -> Unit` and `(String?) -> Unit` now have named contracts in ServiceListeners.kt. The custom result contracts now use ordinary interfaces and named implementation classes; no Kotlin fun interface declarations remain. The controllers instantiate named handlers rather than using that shortcut for photo/submission results. Remaining SDK lambdas are listener implementations, not a second observer framework.
 
 PhotoModel uses named Thread/Runnable classes following ServerTask and UIThread. Round selection, duplicate challenge validation, and pending score tracking use explicit loops/ArrayList. Named SDK callbacks and straight-line model actions retain stale-reply, retry-ID, and saved-round behavior.
 
@@ -106,3 +106,7 @@ Validation after this follow-up: 32 device tests, 9 live read-only smoke checks,
 ## Explicit getter and syntax follow-up
 
 See [SYNTAX_REVIEW.md](SYNTAX_REVIEW.md) for the updated accessor methods, removed shorthand, and an explicit inventory of remaining language/API extensions. This supersedes earlier references to round copy() and singleton object utilities.
+
+## Constants and ordinary interfaces follow-up
+
+The remaining Difficulty enum and Kotlin functional-interface declarations have been removed from both application and device-test source. Difficulty uses Int constants and explicit storage conversion methods. Model/service callbacks use named classes implementing ordinary interfaces. All 34 device tests pass, including every stored difficulty name and invalid-input rejection.

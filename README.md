@@ -42,7 +42,7 @@ app/src/main/java/.../platform/MapPanel.kt  shared Google Map of UMD College Par
 app/src/main/java/.../platform/      Firebase repository, service creation, and test ad
 app/src/main/AndroidManifest.xml     Maps/test-ad metadata and network permissions
 app/src/androidTest/.../GameModelTest.kt  23 on-device model tests
-app/src/androidTest/.../CompatibilityTest.kt  9 persistence/image/distance/sound tests
+app/src/androidTest/.../CompatibilityTest.kt  11 persistence/image/distance/sound tests
 gradle/libs.versions.toml            dependency and plugin versions
 firebase/                           Firestore and Storage rules and indexes
 secrets.properties.example           configuration template
@@ -70,7 +70,7 @@ On this Mac, set `JAVA_HOME` to `/Applications/Android Studio.app/Contents/jbr/C
 ```sh
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
-# Run all 32 model and compatibility tests with a running emulator:
+# Run all 34 model and compatibility tests with a running emulator:
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
@@ -85,7 +85,7 @@ python3 tools/app_smoke_test.py
 
 Set `ANDROID_SERIAL` if your emulator is not `emulator-5554`, and `ADB` if adb is not on PATH or in the standard Mac SDK location. The smoke test checks the Firebase browser, difficulty changes, local submission validation, and map-pin selection without uploading a photo or writing scores. It restores the previous difficulty. Screenshots and results are written under `build/ui-smoke/` by default; visually inspect the screenshot to confirm map tiles.
 
-The model tests now use real Maps/Android location types and run on the emulator with the compatibility tests (32 total). They use fake cloud repositories. Compatibility tests use isolated preference names and temporary images. Gradle is configured to leave APKs installed after connected tests, preserving the emulator installation. Use a test emulator for device tests.
+The model tests now use real Maps/Android location types and run on the emulator with the compatibility tests (34 total). They use fake cloud repositories. Compatibility tests use isolated preference names and temporary images. Gradle is configured to leave APKs installed after connected tests, preserving the emulator installation. Use a test emulator for device tests.
 
 ## Generated build files
 

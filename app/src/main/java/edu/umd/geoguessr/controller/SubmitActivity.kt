@@ -16,6 +16,7 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import edu.umd.geoguessr.R
+import edu.umd.geoguessr.model.Difficulty
 import edu.umd.geoguessr.model.GameListener
 import android.view.View
 import com.google.android.gms.maps.model.LatLng
@@ -124,7 +125,7 @@ class SubmitActivity : BaseActivity() {
         selectionLabel.text = if (location == null) {
             getString(R.string.select_photo_location)
         } else {
-            getString(R.string.photo_location_selected, getModel().getDifficulty().displayName.lowercase())
+            getString(R.string.photo_location_selected, Difficulty.getDisplayName(getModel().getDifficulty()).lowercase())
         }
         // Show only the proposed photo location; submission has no separate answer marker.
         mapPanel.show(location, null)

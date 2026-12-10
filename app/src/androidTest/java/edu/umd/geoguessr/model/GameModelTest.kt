@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 class GameModelTest {
     private class TestPreferences : Preferences {
         private var difficulty = Difficulty.EASY
-        override fun getDifficulty(): Difficulty { return difficulty }
-        override fun setDifficulty(value: Difficulty) { difficulty = value }
+        override fun getDifficulty(): Int { return difficulty }
+        override fun setDifficulty(value: Int) { difficulty = value }
         private var sound = true
         override fun getSound(): Boolean { return sound }
         override fun setSound(value: Boolean) { sound = value }
@@ -42,12 +42,17 @@ class GameModelTest {
         var pendingScore: (CompletionListener)? = null
 
         override fun observe(
-            difficulty: Difficulty,
+            difficulty: Int,
             update: ChallengeListener
         ): Subscription {
             listCallbacks.add(update)
             update.onResult(challenges, null)
-            return Subscription { cancelledListeners++ }
+            class CancellationHandler7 : Subscription {
+                override fun cancel() {
+                    cancelledListeners++
+                }
+            }
+            return CancellationHandler7()
         }
 
         override fun bestScore(done: BestScoreListener) {
@@ -62,7 +67,7 @@ class GameModelTest {
 
         override fun submit(
             title: String, photo: ByteArray, point: LatLng,
-            difficulty: Difficulty, done: CompletionListener
+            difficulty: Int, done: CompletionListener
         ) {
             uploadCount++
             if (holdUploads) pendingUpload = done else done.onResult(uploadError)
@@ -169,10 +174,20 @@ class GameModelTest {
     @Test fun submissionValidatesAndClearsDraftOnSuccess() {
         val repository = TestRepository()
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
-        model.submitPhoto { assertFalse(it) }
+        class SubmissionHandler1 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                assertFalse(success)
+            }
+        }
+        model.submitPhoto(SubmissionHandler1())
         assertEquals(0, repository.uploadCount)
         validDraft(model)
-        model.submitPhoto { assertTrue(it) }
+        class SubmissionHandler2 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                assertTrue(success)
+            }
+        }
+        model.submitPhoto(SubmissionHandler2())
         assertEquals(1, repository.uploadCount)
         assertNull(model.getDraftPhoto())
         assertNull(model.getDraftPoint())
@@ -217,13 +232,23 @@ class GameModelTest {
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         validDraft(model)
         repository.uploadError = "Network unavailable"
-        model.submitPhoto { assertFalse(it) }
+        class SubmissionHandler3 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                assertFalse(success)
+            }
+        }
+        model.submitPhoto(SubmissionHandler3())
         assertEquals("Library", model.getDraftTitle())
         assertNotNull(model.getDraftPhoto())
         assertEquals(Campus.center, model.getDraftPoint())
         assertFalse(model.getSubmitting())
         repository.uploadError = null
-        model.submitPhoto { assertTrue(it) }
+        class SubmissionHandler4 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                assertTrue(success)
+            }
+        }
+        model.submitPhoto(SubmissionHandler4())
         assertEquals(2, repository.uploadCount)
         assertNull(model.getDraftPhoto())
     }
@@ -233,8 +258,18 @@ class GameModelTest {
         repository.holdUploads = true
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         validDraft(model)
-        model.submitPhoto { assertTrue(it) }
-        model.submitPhoto { fail("Duplicate request should not start") }
+        class SubmissionHandler5 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                assertTrue(success)
+            }
+        }
+        model.submitPhoto(SubmissionHandler5())
+        class SubmissionHandler6 : SubmissionListener {
+            override fun onResult(success: Boolean) {
+                fail("Duplicate request should not start")
+            }
+        }
+        model.submitPhoto(SubmissionHandler6())
         assertEquals(1, repository.uploadCount)
         assertTrue(model.getSubmitting())
         repository.pendingUpload!!.onResult(null)

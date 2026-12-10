@@ -19,12 +19,12 @@ The existing user edit to otherChallenges.shuffle() was preserved.
 ## Remaining language constructs, with teaching status
 
 - Classes, private fields, named functions, constructors, init, val/var and inferred types: Kotlin Basics. The explicit getter organization follows Mortgage getters such as getAmount/getYears.
-- Enums (`Difficulty`, `.name`, `.ordinal`, `.entries`): standard Kotlin fixed-choice support; the extracted slides did not establish these exact APIs as taught. They retain the existing EASY/MEDIUM/HARD values used in Firebase and preferences.
+- Difficulty choices now use integer constants in a companion object. Regular getStoredName/fromStoredName/getDisplayName methods preserve EASY/MEDIUM/HARD in Firebase and preferences. There is no enum declaration or enum API dependency.
 - Data classes: Kotlin Basics slide 49. The current source does not rely on generated copy for round changes.
 - Interfaces, inheritance, overrides, inner handler classes: Kotlin Basics and the listener examples. Named GameHandler/ButtonHandler/MapHandler/PhotoHandler classes remain.
 - Companion objects: Mortgage's shared model and preference-key examples. These replace the former singleton object utility syntax.
 - Nullable types and !!: explicitly covered under Kotlin nullability. Safe calls (`?.`) remain as a standard nullable-call variation; that exact spelling was not established as explicitly taught by the extracted slides. They protect absent model/map/result values. It is not a custom getter or an observer mechanism.
-- Functional-interface lambdas: explicitly discussed in Tic Tac Toe slides 46 onward and used in ServerTask. Kotlin's `fun interface` keyword in ServiceListeners/Subscription marks that single-method interface; the keyword itself is an extension beyond the literal slide declarations. Controllers use named handlers. This remaining syntax is deliberately identified rather than claimed as shown verbatim in class.
+- Custom result listeners and Subscription now use ordinary interface declarations implemented by named handler classes. The former fun interface declarations and SAM construction of app callbacks were removed. Firebase SDK listeners still use their supported SDK APIs; the app-specific callback organization is explicit.
 - Loops, ranges, lists/ArrayList, arrays, indexing, when, and if/else: Kotlin Basics and the game examples. withIndex/destructuring, list addition, collection sorting/shuffling, and orEmpty are standard library conveniences beyond the specific basic examples, and remain in a few places; they do not define custom storage or event frameworks.
 - try/catch/finally and throwing exceptions: Kotlin Basics. Standard validation functions require/requireNotNull and numeric helpers are library calls, not additional control-flow syntax; their exact helper APIs are beyond the demonstrated examples.
 - `SomeActivity::class.java`: required class reference for the explicit Intent pattern used by Mortgage. Remaining `get()` calls from Firebase are SDK operations, not property accessor definitions.
@@ -38,4 +38,10 @@ Firestore/Storage/Auth, preferences/JSON keys, application ID, Maps credentials,
 
 ## Validation
 
-Build, 32 Android device tests, and lint passed. Lint has zero errors and 17 warnings. The existing live smoke script checks Firebase browsing, difficulty handlers, map pin selection, local validation, and the system picker without cloud writes. See TESTING.md for the previous test scope and validation/getter-tests.xml for the current regression record.
+Build, 34 Android device tests, and lint passed. Lint has zero errors and 17 warnings. The existing live smoke script checks Firebase browsing, difficulty handlers, map pin selection, local validation, and the system picker without cloud writes. See TESTING.md for the previous test scope and validation/getter-tests.xml for the current regression record.
+
+## Difficulty and interface simplification completed
+
+GameModel creates BestScoreHandler, ChallengeHandler, ScoreSaveHandler, and PhotoSaveHandler explicitly. FirebaseRepository creates named sign-in handlers; ChallengeSignInHandler also implements the snapshot listener and Subscription cancellation contract. Missing configuration returns EmptySubscription. Device tests use named handler classes instead of constructing custom interfaces from lambdas.
+
+Difficulty is now an Int with EASY=0, MEDIUM=1, HARD=2, matching the slider positions. Stored-name conversion is explicit and rejects unknown values. The three valid stored strings, preference keys, Firestore fields, saved result IDs, and existing rules were preserved. No cloud migration is required.

@@ -16,7 +16,7 @@ class GameModel(
     fun getServiceDescription(): String {
         return repository.getDescription()
     }
-    fun getDifficulty(): Difficulty {
+    fun getDifficulty(): Int {
         return preferences.getDifficulty()
     }
     fun getSound(): Boolean {
@@ -77,28 +77,9 @@ class GameModel(
         message = "Loading challenges…"
         notifyChange()
 
-        // The underscore ignores the optional error here. The personal-best label is
-        // optional; challenge-loading status is handled by the separate challenge callback.
-        repository.bestScore { score, _ ->
-            if (requestedVersion == browseVersion) {
-                bestScore = score
-                notifyChange()
-            }
-        }
-        challengeSubscription = repository.observe(getDifficulty()) { items, error ->
-            // A slow reply for an earlier difficulty must not replace this list.
-            if (requestedVersion == browseVersion) {
-                loading = false
-                // Convert a missing list to an empty list and sort by title for consistent ordering.
-                challenges = items.orEmpty().sortedBy { it.title }
-                message = when {
-                    error != null -> error
-                    challenges.isEmpty() -> "No challenges at this difficulty. Submit the first photo."
-                    else -> "Choose a challenge to begin a round."
-                }
-                notifyChange()
-            }
-        }
+        // Create and register the named handlers, as in the class listener examples.
+        repository.bestScore(BestScoreHandler(requestedVersion))
+        challengeSubscription = repository.observe(getDifficulty(), ChallengeHandler(requestedVersion))
     }
 
     // Invalidate outstanding replies and detach the live listener. ?. calls cancel
@@ -111,7 +92,10 @@ class GameModel(
 
     // Save a changed preference and reload that difficulty's challenges. Selecting
     // the same difficulty avoids an unnecessary subscription restart.
-    fun setDifficulty(value: Difficulty) {
+    fun setDifficulty(value: Int) {
+        if (value < Difficulty.EASY || value > Difficulty.HARD) {
+            throw IllegalArgumentException("Unknown difficulty")
+        }
         if (value != getDifficulty()) {
             preferences.setDifficulty(value)
             browse()
@@ -197,16 +181,7 @@ class GameModel(
         scoresBeingSaved.add(result.id)
         message = "Saving score…"
         notifyChange()
-        repository.saveScore(result) { error ->
-            // Whether saving succeeds or fails, remove the pending marker so retry is possible.
-            scoresBeingSaved.remove(result.id)
-            message = if (error == null) {
-                "Score saved."
-            } else {
-                "Score not saved: $error. Tap Retry score."
-            }
-            notifyChange()
-        }
+        repository.saveScore(result, ScoreSaveHandler(result))
     }
 
     // Keep typing in memory. No redraw is needed because the EditText already shows the edit.
@@ -249,14 +224,7 @@ class GameModel(
         notifyChange()
         // Send a snapshot of the draft and current difficulty to the service adapter.
         // It uploads the image and then saves the challenge metadata.
-        repository.submit(title, photo, location, getDifficulty()) { error ->
-            submitting = false
-            if (error == null) clearDraft()
-            // Retain the draft after a failure so the player can retry it.
-            message = if (error == null) "Photo submitted. It is now available to other players." else error
-            notifyChange()
-            done.onResult(error == null)
-        }
+        repository.submit(title, photo, location, getDifficulty(), PhotoSaveHandler(done))
     }
 
     // Clear only after successful submission; failures retain the player's work for retry.
@@ -300,5 +268,55 @@ class GameModel(
     }
     fun getDraftTitle(): String {
         return draftTitle
+    }
+
+    private inner class BestScoreHandler(private val requestedVersion: Int) : BestScoreListener {
+        override fun onResult(score: Int?, error: String?) {
+            if (requestedVersion == browseVersion) {
+                bestScore = score
+                notifyChange()
+            }
+        }
+    }
+
+    private inner class ChallengeHandler(private val requestedVersion: Int) : ChallengeListener {
+        override fun onResult(items: List<Challenge>?, error: String?) {
+            // A slow reply for an earlier difficulty must not replace this list.
+            if (requestedVersion == browseVersion) {
+                loading = false
+                // Convert a missing list to an empty list and sort by title for consistent ordering.
+                challenges = items.orEmpty().sortedBy { it.title }
+                message = when {
+                    error != null -> error
+                    challenges.isEmpty() -> "No challenges at this difficulty. Submit the first photo."
+                    else -> "Choose a challenge to begin a round."
+                }
+                notifyChange()
+            }
+        }
+    }
+
+    private inner class ScoreSaveHandler(private val result: GuessResult) : CompletionListener {
+        override fun onResult(error: String?) {
+            // Whether saving succeeds or fails, remove the pending marker so retry is possible.
+            scoresBeingSaved.remove(result.id)
+            message = if (error == null) {
+                "Score saved."
+            } else {
+                "Score not saved: $error. Tap Retry score."
+            }
+            notifyChange()
+        }
+    }
+
+    private inner class PhotoSaveHandler(private val done: SubmissionListener) : CompletionListener {
+        override fun onResult(error: String?) {
+            submitting = false
+            if (error == null) clearDraft()
+            // Retain the draft after a failure so the player can retry it.
+            message = if (error == null) "Photo submitted. It is now available to other players." else error
+            notifyChange()
+            done.onResult(error == null)
+        }
     }
 }

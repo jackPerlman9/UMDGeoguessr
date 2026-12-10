@@ -48,9 +48,9 @@ class ChallengesActivity : BaseActivity() {
         challengeList = findViewById(R.id.challenges)
         resumeButton = findViewById(R.id.resumeRound)
 
-        // Enum ordinal is the zero-based position: Easy = 0, Medium = 1, Hard = 2.
+        // Difficulty constants match the slider positions: Easy = 0, Medium = 1, Hard = 2.
         // The XML SeekBar max is 2, so its positions match these three entries.
-        difficultyBar.progress = getModel().getDifficulty().ordinal
+        difficultyBar.progress = getModel().getDifficulty()
         soundSwitch.isChecked = getModel().getSound()
     }
 
@@ -97,7 +97,7 @@ class ChallengesActivity : BaseActivity() {
     // Firebase reads and preference writes are performed behind the model.
     private fun updateView() {
         serviceLabel.text = getModel().getServiceDescription()
-        difficultyLabel.text = getString(R.string.difficulty_value, getModel().getDifficulty().displayName)
+        difficultyLabel.text = getString(R.string.difficulty_value, Difficulty.getDisplayName(getModel().getDifficulty()))
         statusLabel.text = getModel().getMessage()
         // The personal best is nullable: there may be no saved score or no successful reply yet.
         val bestScore = getModel().getBestScore()
@@ -115,7 +115,7 @@ class ChallengesActivity : BaseActivity() {
         for ((index, challenge) in getModel().getChallenges().withIndex()) {
             val button = Button(this)
             button.text = getString(
-                R.string.challenge_button, index + 1, challenge.difficulty.displayName.lowercase()
+                R.string.challenge_button, index + 1, Difficulty.getDisplayName(challenge.difficulty).lowercase()
             )
             button.isAllCaps = false
             button.setOnClickListener(ChallengeHandler(challenge.id))
@@ -130,7 +130,7 @@ class ChallengesActivity : BaseActivity() {
         override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
             // Ignore changes made by initialization code; only a player gesture changes difficulty.
             if (fromUser) {
-                getModel().setDifficulty(Difficulty.entries[progress])
+                getModel().setDifficulty(progress)
             }
         }
 

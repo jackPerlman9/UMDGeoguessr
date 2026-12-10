@@ -6,13 +6,35 @@ import java.util.UUID
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
-/** Stored names must remain EASY/MEDIUM/HARD to read existing Firebase data. */
-// An enum is a fixed set of choices. displayName is for labels; name (EASY,
-// MEDIUM, HARD) is the stable value stored in Firebase and preferences.
-enum class Difficulty(val displayName: String) {
-    EASY("Easy"),
-    MEDIUM("Medium"),
-    HARD("Hard")
+// Integer constants follow the fixed choices used in the class game examples.
+// Convert only at the storage boundary to retain existing EASY/MEDIUM/HARD records.
+class Difficulty {
+    companion object {
+        const val EASY = 0
+        const val MEDIUM = 1
+        const val HARD = 2
+
+        fun getStoredName(value: Int): String {
+            if (value == EASY) return "EASY"
+            if (value == MEDIUM) return "MEDIUM"
+            if (value == HARD) return "HARD"
+            throw IllegalArgumentException("Unknown difficulty")
+        }
+
+        fun fromStoredName(name: String): Int {
+            if (name == "EASY") return EASY
+            if (name == "MEDIUM") return MEDIUM
+            if (name == "HARD") return HARD
+            throw IllegalArgumentException("Unknown stored difficulty")
+        }
+
+        fun getDisplayName(value: Int): String {
+            if (value == EASY) return "Easy"
+            if (value == MEDIUM) return "Medium"
+            if (value == HARD) return "Hard"
+            throw IllegalArgumentException("Unknown difficulty")
+        }
+    }
 }
 
 // Locations use the Google Maps LatLng class taught in Google Maps slides 14 and 26.
@@ -41,7 +63,7 @@ data class Challenge(
     val title: String,
     val photo: String,
     val location: LatLng,
-    val difficulty: Difficulty
+    val difficulty: Int
 )
 
 // A completed guess keeps its challenge, selected point, computed distance,
@@ -126,8 +148,8 @@ class Scoring {
 // An interface describes operations without choosing storage technology.
 // LocalPreferences implements this contract; tests can supply a small fake.
 interface Preferences {
-    fun getDifficulty(): Difficulty
-    fun setDifficulty(value: Difficulty)
+    fun getDifficulty(): Int
+    fun setDifficulty(value: Int)
     fun getSound(): Boolean
     fun setSound(value: Boolean)
 }
@@ -138,9 +160,8 @@ interface RoundStore {
     fun save(round: RoundState?)
 }
 
-// A one-method interface can be created with a lambda. cancel detaches an
-// active subscription; this is a listener handle, not a paid subscription.
-fun interface Subscription {
+// A named handler implements cancel to detach its active database listener.
+interface Subscription {
     fun cancel()
 }
 
@@ -157,9 +178,9 @@ interface ChallengeRepository {
 
     // A live challenge listener returns a cancellation handle. update can be
     // called multiple times as shared data changes at the selected difficulty.
-    fun observe(difficulty: Difficulty, update: ChallengeListener): Subscription
+    fun observe(difficulty: Int, update: ChallengeListener): Subscription
     // Create a shared challenge from a title, JPEG bytes, location, and difficulty.
-    fun submit(title: String, photo: ByteArray, point: LatLng, difficulty: Difficulty, done: CompletionListener)
+    fun submit(title: String, photo: ByteArray, point: LatLng, difficulty: Int, done: CompletionListener)
     // Persist one completed guess; the existing result ID makes retry safe.
     fun saveScore(result: GuessResult, done: CompletionListener)
 }

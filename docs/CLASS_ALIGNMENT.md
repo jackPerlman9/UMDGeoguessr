@@ -1,6 +1,6 @@
 # Explaining the class-aligned project
 
-Updated December 10, 2026. The app keeps its original package (`edu.umd.geoguessr`), Firebase project, user identities, collection paths, and saved-round format.
+Updated December 10, 2026. Difficulty now uses integer constants, and custom result interfaces use named implementation classes. The app keeps its original package (`edu.umd.geoguessr`), Firebase project, user identities, collection paths, and saved-round format.
 
 For the newer slide-by-slide API review, changes, and explicit scope extensions, see [COURSE_SLIDE_ALIGNMENT.md](COURSE_SLIDE_ALIGNMENT.md).
 
