@@ -18,7 +18,7 @@
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/result_title" />
+            android:text="Your result" />
         <!-- ImageView displays pixels supplied by PhotoModel; fitCenter keeps the whole photo visible. -->
         <ImageView
             android:id="@+id/photo"
@@ -56,14 +56,14 @@
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/retry_score" />
+            android:text="Retry score" />
         <!-- Advance to another photo, or close results when the round is complete. -->
         <Button
             android:id="@+id/next"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/next_photo" />
+            android:text="Next photo" />
         <!-- Return to the challenge browser by closing this results Activity. -->
         <Button
             android:id="@+id/home"

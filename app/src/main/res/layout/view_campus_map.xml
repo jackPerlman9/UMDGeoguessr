@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/campus_name"
+        android:text="University of Maryland, College Park"
         android:textColor="@color/muted"
         android:padding="8dp" />
     <!-- Custom container gives map drags priority over the surrounding page scroll. -->

@@ -18,14 +18,14 @@
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/submission_title" />
+            android:text="Share a campus view" />
         <!-- Instructions for submitting a title, image, and map location. -->
         <TextView
             android:id="@+id/intro"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/submission_instructions" />
+            android:text="Use a photo you have permission to share. Choose where it was taken. Avoid faces and private spaces." />
         <!-- Title input is mirrored into the model draft by a TextWatcher. Upload validation also requires at least 3 characters. -->
         <EditText
             android:id="@+id/photoTitle"
@@ -42,7 +42,7 @@
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/choose_photo" />
+            android:text="Choose photo" />
         <!-- ImageView displays pixels supplied by PhotoModel; fitCenter keeps the whole photo visible. -->
         <ImageView
             android:id="@+id/photo"
@@ -59,7 +59,7 @@
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/select_photo_location" />
+            android:text="Tap the photo location on campus" />
         <!-- The controller displays model status or error messages here. -->
         <TextView
             android:id="@+id/status"
@@ -73,7 +73,7 @@
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/submit_photo" />
+            android:text="Submit photo" />
         <!-- Close this Activity and return to the previous screen. -->
         <Button
             android:id="@+id/back"

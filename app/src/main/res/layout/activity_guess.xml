@@ -18,7 +18,7 @@
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/guess_title" />
+            android:text="Where was this taken?" />
         <!-- Readable completed-photo count, also used for the progress accessibility description. -->
         <TextView
             android:id="@+id/progressLabel"
@@ -46,7 +46,7 @@
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/guess_instructions" />
+            android:text="Tap the Google Map of UMD College Park to place your guess. You can move your pin before submitting." />
         <!-- Reuse the campus map view. MapPanel supplies the fragment and markers for this screen. -->
         <include layout="@layout/view_campus_map" />
         <!-- Indicates whether the model currently has a selected guess pin. -->
@@ -55,14 +55,14 @@
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/no_pin_selected" />
+            android:text="No pin selected" />
         <!-- Enabled by the controller only after the photo loads and a pin is selected. -->
         <Button
             android:id="@+id/submitGuess"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/lock_in_guess" />
+            android:text="Lock in guess" />
         <!-- Close this Activity and return to the previous screen. -->
         <Button
             android:id="@+id/back"
