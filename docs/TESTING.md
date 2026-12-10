@@ -1,4 +1,10 @@
-# Current validation — course slide alignment
+# Current validation — named listener follow-up
+
+The explicit class-handler refactor passes **32 Android device tests** (23 model scenarios plus 9 compatibility scenarios), with zero failures/errors/skips. Nine live read-only emulator smoke checks also passed. The build and lint passed; the detailed prior API-change record follows below. No Firebase writes or rules/configuration changes were made during these checks.
+
+New regression coverage verifies that registering a handler twice does not duplicate subsequent notifications and that a handler can unregister during a notification. Existing tests also exercise the renamed result-listener contracts, named photo Thread/Runnable tasks, retry behavior, and persisted state.
+
+## Previous validation — course slide alignment
 
 December 10, 2026. Previous migration and live-upload evidence is archived in TESTING_2026-12-10_MIGRATION.md. The current source uses Google Maps LatLng, Android Location.distanceTo, and SoundPool; COURSE_SLIDE_ALIGNMENT.md records the course references and remaining extensions.
 

@@ -1,10 +1,14 @@
 package edu.umd.geoguessr.controller
 
+import android.graphics.Bitmap
+import edu.umd.geoguessr.model.PhotoLoadListener
 import android.os.Bundle
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import edu.umd.geoguessr.R
+import edu.umd.geoguessr.model.GameListener
+import android.view.View
 import edu.umd.geoguessr.platform.AdPanel
 import edu.umd.geoguessr.platform.MapPanel
 
@@ -19,7 +23,7 @@ class ResultsActivity : BaseActivity() {
     private lateinit var mapPanel: MapPanel
     private lateinit var adPanel: AdPanel
     // A score-save callback changes the model message and asks this screen to redraw.
-    private val modelListener: () -> Unit = { updateView() }
+    private val gameHandler = GameHandler()
 
     // Use the most recently completed result. The safe-call chain returns null
     // if no round or result is available, so an invalid results screen can close safely.
@@ -46,15 +50,14 @@ class ResultsActivity : BaseActivity() {
         val photoView = findViewById<ImageView>(R.id.photo)
         // Reload the same challenge photo through PhotoModel. If this Activity has
         // closed before the reply arrives, do not touch its old ImageView.
-        app.photos.load(result.challenge.photo) { bitmap ->
-            if (!isDestroyed && !isFinishing) photoView.setImageBitmap(bitmap)
-        }
+        app.photos.load(result.challenge.photo, PhotoHandler(photoView))
 
         // finish returns to the previous screen. Retry asks the model to save the
         // same result ID again; it does not award points or append another result.
-        findViewById<Button>(R.id.home).setOnClickListener { finish() }
-        findViewById<Button>(R.id.retryScore).setOnClickListener { model.saveLatestScore() }
-        nextButton.setOnClickListener { nextChallenge() }
+        val buttonHandler = ButtonHandler()
+        findViewById<Button>(R.id.home).setOnClickListener(buttonHandler)
+        findViewById<Button>(R.id.retryScore).setOnClickListener(buttonHandler)
+        nextButton.setOnClickListener(buttonHandler)
     }
 
     // Submitting already advanced the model's current-photo index. Open guessing
@@ -67,7 +70,7 @@ class ResultsActivity : BaseActivity() {
     // Observe model changes only while results is visible, including score-save status.
     override fun onStart() {
         super.onStart()
-        if (::mapPanel.isInitialized) model.addObserver(modelListener)
+        if (::mapPanel.isInitialized) model.addGameListener(gameHandler)
     }
 
     // Resume the banner when this screen becomes active.
@@ -84,7 +87,7 @@ class ResultsActivity : BaseActivity() {
 
     // Remove the redraw callback so the model does not retain a hidden Activity.
     override fun onStop() {
-        model.removeObserver(modelListener)
+        model.removeGameListener(gameHandler)
         super.onStop()
     }
 
@@ -110,5 +113,29 @@ class ResultsActivity : BaseActivity() {
         statusLabel.text = model.message
         // The same button advances an unfinished round or closes a completed one.
         nextButton.setText(if (round.complete) R.string.round_complete else R.string.next_photo)
+    }
+
+    // Step 1: implement the listener; the field above creates its handler object.
+    // onStart registers that object and onStop removes it.
+    inner class GameHandler : GameListener {
+        override fun onGameChanged() {
+            updateView()
+        }
+    }
+
+    inner class ButtonHandler : View.OnClickListener {
+        override fun onClick(view: View) {
+            when (view.id) {
+                R.id.home -> finish()
+                R.id.retryScore -> model.saveLatestScore()
+                R.id.next -> nextChallenge()
+            }
+        }
+    }
+
+    inner class PhotoHandler(private val photoView: ImageView) : PhotoLoadListener {
+        override fun onResult(bitmap: Bitmap?) {
+            if (!isDestroyed && !isFinishing) photoView.setImageBitmap(bitmap)
+        }
     }
 }

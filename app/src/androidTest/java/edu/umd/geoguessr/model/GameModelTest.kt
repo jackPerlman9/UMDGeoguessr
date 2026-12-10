@@ -25,8 +25,8 @@ class GameModelTest {
         val challenges = (1..6).map {
             Challenge("$it", "Photo $it", "https://example.com/test.jpg", Campus.center, Difficulty.EASY)
         }
-        val listCallbacks = mutableListOf<(List<Challenge>?, String?) -> Unit>()
-        val bestCallbacks = mutableListOf<(Int?, String?) -> Unit>()
+        val listCallbacks = mutableListOf<ChallengeListener>()
+        val bestCallbacks = mutableListOf<BestScoreListener>()
         val savedScores = mutableListOf<GuessResult>()
         var cancelledListeners = 0
         var uploadCount = 0
@@ -34,34 +34,34 @@ class GameModelTest {
         var uploadError: String? = null
         var holdUploads = false
         var holdScores = false
-        var pendingUpload: ((String?) -> Unit)? = null
-        var pendingScore: ((String?) -> Unit)? = null
+        var pendingUpload: (CompletionListener)? = null
+        var pendingScore: (CompletionListener)? = null
 
         override fun observe(
             difficulty: Difficulty,
-            update: (List<Challenge>?, String?) -> Unit
+            update: ChallengeListener
         ): Subscription {
             listCallbacks.add(update)
-            update(challenges, null)
+            update.onResult(challenges, null)
             return Subscription { cancelledListeners++ }
         }
 
-        override fun bestScore(done: (Int?, String?) -> Unit) {
+        override fun bestScore(done: BestScoreListener) {
             bestCallbacks.add(done)
-            done(null, null)
+            done.onResult(null, null)
         }
 
-        override fun saveScore(result: GuessResult, done: (String?) -> Unit) {
+        override fun saveScore(result: GuessResult, done: CompletionListener) {
             savedScores.add(result)
-            if (holdScores) pendingScore = done else done(scoreError)
+            if (holdScores) pendingScore = done else done.onResult(scoreError)
         }
 
         override fun submit(
             title: String, photo: ByteArray, point: LatLng,
-            difficulty: Difficulty, done: (String?) -> Unit
+            difficulty: Difficulty, done: CompletionListener
         ) {
             uploadCount++
-            if (holdUploads) pendingUpload = done else done(uploadError)
+            if (holdUploads) pendingUpload = done else done.onResult(uploadError)
         }
     }
 
@@ -116,7 +116,7 @@ class GameModelTest {
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         model.browse()
         model.setDifficulty(Difficulty.HARD)
-        repository.listCallbacks[0](emptyList(), "stale error")
+        repository.listCallbacks[0].onResult(emptyList(), "stale error")
         assertEquals(6, model.challenges.size)
         assertFalse(model.message.contains("stale"))
         assertEquals(1, repository.cancelledListeners)
@@ -204,7 +204,7 @@ class GameModelTest {
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         model.browse()
         model.stopBrowsing()
-        repository.listCallbacks[0](emptyList(), null)
+        repository.listCallbacks[0].onResult(emptyList(), null)
         assertEquals(6, model.challenges.size)
     }
 
@@ -233,7 +233,7 @@ class GameModelTest {
         model.submitPhoto { fail("Duplicate request should not start") }
         assertEquals(1, repository.uploadCount)
         assertTrue(model.submitting)
-        repository.pendingUpload!!(null)
+        repository.pendingUpload!!.onResult(null)
         assertFalse(model.submitting)
         assertNull(model.draftPhoto)
     }
@@ -248,7 +248,7 @@ class GameModelTest {
         model.submitGuess()
         model.saveLatestScore()
         assertEquals(1, repository.savedScores.size)
-        repository.pendingScore!!(null)
+        repository.pendingScore!!.onResult(null)
         assertEquals("Score saved.", model.message)
     }
 
@@ -256,7 +256,7 @@ class GameModelTest {
         val repository = TestRepository()
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         model.browse()
-        repository.listCallbacks.last()(repository.challenges.take(1), null)
+        repository.listCallbacks.last().onResult(repository.challenges.take(1), null)
         model.startRound("1")
         model.selectGuess(Campus.center)
         model.submitGuess()
@@ -269,8 +269,8 @@ class GameModelTest {
         val model = GameModel(repository, TestPreferences(), MemoryRoundStore())
         model.browse()
         model.setDifficulty(Difficulty.HARD)
-        repository.bestCallbacks[1](2000, null)
-        repository.bestCallbacks[0](5000, null)
+        repository.bestCallbacks[1].onResult(2000, null)
+        repository.bestCallbacks[0].onResult(5000, null)
         assertEquals(2000, model.bestScore)
     }
 
@@ -286,13 +286,35 @@ class GameModelTest {
         assertNull(model.draftPoint)
     }
 
-    @Test fun anObserverCanUnregisterDuringNotification() {
+    @Test fun aHandlerCanUnregisterDuringNotification() {
         val model = GameModel(TestRepository(), TestPreferences(), MemoryRoundStore())
-        var calls = 0
-        lateinit var observer: () -> Unit
-        observer = { calls++; model.removeObserver(observer) }
-        model.addObserver(observer)
+        class GameHandler : GameListener {
+            var calls = 0
+            override fun onGameChanged() {
+                calls++
+                model.removeGameListener(this)
+            }
+        }
+        val handler = GameHandler()
+        model.addGameListener(handler)
         model.setSound(false)
-        assertEquals(1, calls)
+        assertEquals(1, handler.calls)
+    }
+
+    @Test fun duplicateRegistrationDoesNotDuplicateLaterNotifications() {
+        val model = GameModel(TestRepository(), TestPreferences(), MemoryRoundStore())
+        class GameHandler : GameListener {
+            var calls = 0
+            override fun onGameChanged() { calls++ }
+        }
+        val handler = GameHandler()
+        model.addGameListener(handler)
+        model.addGameListener(handler)
+        val initialCalls = handler.calls
+        model.setSound(false)
+        assertEquals(initialCalls + 1, handler.calls)
+        model.removeGameListener(handler)
+        model.setSound(true)
+        assertEquals(initialCalls + 1, handler.calls)
     }
 }

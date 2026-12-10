@@ -1,5 +1,6 @@
 package edu.umd.geoguessr.controller
 
+import android.widget.CompoundButton
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -8,6 +9,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import edu.umd.geoguessr.R
+import edu.umd.geoguessr.model.GameListener
 import edu.umd.geoguessr.model.Difficulty
 
 /** Controller for choosing difficulty, changing settings, and starting a round. */
@@ -23,7 +25,7 @@ class ChallengesActivity : BaseActivity() {
     private lateinit var resumeButton: Button
 
     // The model calls this listener after a Firebase result or game-state change.
-    private val modelListener: () -> Unit = { updateView() }
+    private val gameHandler = GameHandler()
 
     // Set up this screen once per Activity instance: inflate XML, adjust padding,
     // find controls, then connect their input events to model actions.
@@ -56,16 +58,11 @@ class ChallengesActivity : BaseActivity() {
     // those requests to GameModel rather than writing preferences or Firebase here.
     private fun initializeListeners() {
         difficultyBar.setOnSeekBarChangeListener(DifficultyHandler())
-        soundSwitch.setOnCheckedChangeListener { _, enabled ->
-            model.setSound(enabled)
-        }
-        findViewById<Button>(R.id.submitPhoto).setOnClickListener {
-            go(SubmitActivity::class.java)
-        }
-        findViewById<Button>(R.id.retry).setOnClickListener {
-            model.browse()
-        }
-        resumeButton.setOnClickListener { resumeRound() }
+        soundSwitch.setOnCheckedChangeListener(SoundHandler())
+        val buttonHandler = ButtonHandler()
+        findViewById<Button>(R.id.submitPhoto).setOnClickListener(buttonHandler)
+        findViewById<Button>(R.id.retry).setOnClickListener(buttonHandler)
+        resumeButton.setOnClickListener(buttonHandler)
     }
 
     // A round with results and no pending pin resumes at its latest result.
@@ -79,18 +76,18 @@ class ChallengesActivity : BaseActivity() {
         }
     }
 
-    // Listen while this screen is visible. addObserver immediately draws current
+    // Listen while this screen is visible. addGameListener immediately draws current
     // model state; browse then requests the latest challenges and personal best.
     override fun onStart() {
         super.onStart()
-        model.addObserver(modelListener)
+        model.addGameListener(gameHandler)
         model.browse()
     }
 
     // Unregister when leaving the screen so later replies do not redraw a hidden
     // Activity. Also detach this screen's live challenge subscription.
     override fun onStop() {
-        model.removeObserver(modelListener)
+        model.removeGameListener(gameHandler)
         model.stopBrowsing()
         super.onStop()
     }
@@ -120,11 +117,7 @@ class ChallengesActivity : BaseActivity() {
                 R.string.challenge_button, index + 1, challenge.difficulty.displayName.lowercase()
             )
             button.isAllCaps = false
-            button.setOnClickListener {
-                // Use the stable challenge ID to start with the tapped photo, then navigate.
-                model.startRound(challenge.id)
-                go(GuessActivity::class.java)
-            }
+            button.setOnClickListener(ChallengeHandler(challenge.id))
             // Like TicTacToe's generated buttons: names are hidden until the guess.
             challengeList.addView(button)
         }
@@ -144,5 +137,37 @@ class ChallengesActivity : BaseActivity() {
         // when dragging starts or stops; onProgressChanged handles the selection.
         override fun onStartTrackingTouch(bar: SeekBar?) {}
         override fun onStopTrackingTouch(bar: SeekBar?) {}
+    }
+
+    // Step 1: implement the listener; the field above creates its handler object.
+    // onStart registers that object and onStop removes it.
+    inner class GameHandler : GameListener {
+        override fun onGameChanged() {
+            updateView()
+        }
+    }
+
+    inner class ButtonHandler : View.OnClickListener {
+        override fun onClick(view: View) {
+            when (view.id) {
+                R.id.submitPhoto -> go(SubmitActivity::class.java)
+                R.id.retry -> model.browse()
+                R.id.resumeRound -> resumeRound()
+            }
+        }
+    }
+
+    // A dynamically generated challenge button carries its stable challenge ID.
+    inner class ChallengeHandler(private val challengeId: String) : View.OnClickListener {
+        override fun onClick(view: View) {
+            model.startRound(challengeId)
+            go(GuessActivity::class.java)
+        }
+    }
+
+    inner class SoundHandler : CompoundButton.OnCheckedChangeListener {
+        override fun onCheckedChanged(button: CompoundButton, checked: Boolean) {
+            model.setSound(checked)
+        }
     }
 }

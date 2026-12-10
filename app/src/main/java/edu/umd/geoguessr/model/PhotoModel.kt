@@ -11,29 +11,42 @@ import android.os.Looper
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URL
-import java.util.concurrent.Executors
 
 /** Image I/O belongs to the model, not the Activity controllers. */
 class PhotoModel(context: Context) {
     // Use the Application context so background work does not retain an Activity
     // that may be destroyed during rotation.
     private val applicationContext = context.applicationContext
-    // Two worker threads handle slow image/network work. The main-thread Handler
-    // returns results to controllers, where Android view updates are allowed.
-    private val backgroundWorkers = Executors.newFixedThreadPool(2)
+    // Named Thread subclasses follow ServerTask. Handler returns their results
+    // to the UI thread without keeping an Activity reference.
     private val mainThread = Handler(Looper.getMainLooper())
 
     /** Like ServerTask: do the slow work in the background, then update the UI. */
-    fun load(source: String, done: (Bitmap?) -> Unit) {
-        backgroundWorkers.execute {
-            // An unreadable/download-failed image becomes null; the controller can show
-            // an error state instead of receiving an uncaught background exception.
+    fun load(source: String, done: PhotoLoadListener) {
+        val task = PhotoLoadTask(source, done)
+        task.start()
+    }
+
+    private inner class PhotoLoadTask(
+        private val source: String,
+        private val listener: PhotoLoadListener
+    ) : Thread() {
+        override fun run() {
             val bitmap = try {
                 decode(readPhoto(source))
             } catch (error: Exception) {
                 null
             }
-            mainThread.post { done(bitmap) }
+            mainThread.post(PhotoResult(listener, bitmap))
+        }
+    }
+
+    private class PhotoResult(
+        private val listener: PhotoLoadListener,
+        private val bitmap: Bitmap?
+    ) : Runnable {
+        override fun run() {
+            listener.onResult(bitmap)
         }
     }
 
@@ -55,8 +68,16 @@ class PhotoModel(context: Context) {
 
     // Read and prepare a picked document off the UI thread. done receives either
     // JPEG bytes with no error, or null bytes with a readable error message.
-    fun importPhoto(uri: Uri, done: (ByteArray?, String?) -> Unit) {
-        backgroundWorkers.execute {
+    fun importPhoto(uri: Uri, done: PhotoImportListener) {
+        val task = PhotoImportTask(uri, done)
+        task.start()
+    }
+
+    private inner class PhotoImportTask(
+        private val uri: Uri,
+        private val listener: PhotoImportListener
+    ) : Thread() {
+        override fun run() {
             var jpeg: ByteArray? = null
             var errorMessage: String? = null
             try {
@@ -64,7 +85,17 @@ class PhotoModel(context: Context) {
             } catch (error: Exception) {
                 errorMessage = error.message ?: "Unable to open photo"
             }
-            mainThread.post { done(jpeg, errorMessage) }
+            mainThread.post(ImportResult(listener, jpeg, errorMessage))
+        }
+    }
+
+    private class ImportResult(
+        private val listener: PhotoImportListener,
+        private val bytes: ByteArray?,
+        private val error: String?
+    ) : Runnable {
+        override fun run() {
+            listener.onResult(bytes, error)
         }
     }
 

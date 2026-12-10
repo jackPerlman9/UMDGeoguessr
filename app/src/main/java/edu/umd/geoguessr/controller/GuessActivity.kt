@@ -1,5 +1,7 @@
 package edu.umd.geoguessr.controller
 
+import edu.umd.geoguessr.model.PhotoLoadListener
+import com.google.android.gms.maps.GoogleMap
 import android.graphics.Bitmap
 import android.media.SoundPool
 import android.os.Bundle
@@ -11,6 +13,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import edu.umd.geoguessr.R
+import edu.umd.geoguessr.model.GameListener
+import android.view.View
 import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.platform.MapPanel
 
@@ -30,7 +34,7 @@ class GuessActivity : BaseActivity() {
     private var requestedPhoto: String? = null
     private var photoReady = false
     // This function is registered with the model so state changes trigger a redraw.
-    private val modelListener: () -> Unit = { updateView() }
+    private val gameHandler = GameHandler()
 
     // Require an existing round before showing controls. This guard also handles
     // a screen being recreated when no usable saved round exists.
@@ -43,11 +47,12 @@ class GuessActivity : BaseActivity() {
         setContentView(R.layout.activity_guess)
         applyScreenInsets(findViewById(R.id.content))
         initializeViews()
-        // ::selectLocation passes a method as the map-tap callback. The map adapter
+        // MapHandler receives Google Maps taps through its named SDK listener.
         // passes the Google Maps LatLng directly to the model.
-        mapPanel = MapPanel(this, savedInstanceState, ::selectLocation)
-        guessButton.setOnClickListener { submitGuess() }
-        findViewById<Button>(R.id.back).setOnClickListener { finish() }
+        mapPanel = MapPanel(this, savedInstanceState, MapHandler())
+        val buttonHandler = ButtonHandler()
+        guessButton.setOnClickListener(buttonHandler)
+        findViewById<Button>(R.id.back).setOnClickListener(buttonHandler)
     }
 
     // Link XML IDs to typed Kotlin references, including the horizontal round-progress bar.
@@ -102,12 +107,12 @@ class GuessActivity : BaseActivity() {
     // whether lateinit was assigned, because onCreate can return early.
     override fun onStart() {
         super.onStart()
-        if (::mapPanel.isInitialized) model.addObserver(modelListener)
+        if (::mapPanel.isInitialized) model.addGameListener(gameHandler)
     }
 
     // Stop model-driven redraws while this Activity is no longer visible.
     override fun onStop() {
-        model.removeObserver(modelListener)
+        model.removeGameListener(gameHandler)
         super.onStop()
     }
 
@@ -152,7 +157,7 @@ class GuessActivity : BaseActivity() {
 
     // PhotoModel handles network/decoding work, then delivers its callback on the UI thread.
     private fun loadChallengePhoto(source: String) {
-        app.photos.load(source) { bitmap -> showLoadedPhoto(source, bitmap) }
+        app.photos.load(source, PhotoHandler(source))
     }
 
     // This runs after image loading finishes, possibly much later than the original request.
@@ -164,5 +169,34 @@ class GuessActivity : BaseActivity() {
         if (bitmap == null) hintLabel.setText(R.string.photo_unavailable)
         // Both a loaded photo and a selected pin are required before the button can submit.
         guessButton.isEnabled = photoReady && model.round?.selected != null
+    }
+
+    // Step 1: implement the listener; the field above creates its handler object.
+    // onStart registers that object and onStop removes it.
+    inner class GameHandler : GameListener {
+        override fun onGameChanged() {
+            updateView()
+        }
+    }
+
+    inner class ButtonHandler : View.OnClickListener {
+        override fun onClick(view: View) {
+            when (view.id) {
+                R.id.submitGuess -> submitGuess()
+                R.id.back -> finish()
+            }
+        }
+    }
+
+    inner class MapHandler : GoogleMap.OnMapClickListener {
+        override fun onMapClick(point: LatLng) {
+            selectLocation(point)
+        }
+    }
+
+    inner class PhotoHandler(private val source: String) : PhotoLoadListener {
+        override fun onResult(bitmap: Bitmap?) {
+            showLoadedPhoto(source, bitmap)
+        }
     }
 }

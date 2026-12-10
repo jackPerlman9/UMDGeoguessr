@@ -46,32 +46,30 @@ class GameModel(
     var draftTitle = ""
         private set
 
-    // Each observer is a no-argument function (a screen's redraw callback). A set
-    // prevents registering the same callback twice.
-    private val observers = mutableSetOf<() -> Unit>()
+    // Named listener objects follow the implement/create/register pattern from class.
+    private val listeners = ArrayList<GameListener>()
     // Keep a cancellation handle for the active Firebase challenge listener.
     private var challengeSubscription: Subscription? = null
     // Increment this number when browsing restarts/stops. Old asynchronous replies
     // can then be recognized and ignored.
     private var browseVersion = 0
     // Track pending result IDs so rapid Retry taps cannot start overlapping saves.
-    private val scoresBeingSaved = mutableSetOf<String>()
+    private val scoresBeingSaved = ArrayList<String>()
 
-    // Register a screen and immediately draw the state that already exists.
-    fun addObserver(observer: () -> Unit) {
-        observers.add(observer)
-        observer()
+    // Register once, then display the current state immediately.
+    fun addGameListener(listener: GameListener) {
+        if (!listeners.contains(listener)) listeners.add(listener)
+        listener.onGameChanged()
     }
 
-    // Detach a screen's callback when it stops being visible.
-    fun removeObserver(observer: () -> Unit) {
-        observers.remove(observer)
+    fun removeGameListener(listener: GameListener) {
+        listeners.remove(listener)
     }
 
-    // Tell every currently registered screen to reread and display model state.
     private fun notifyChange() {
-        // Copy before notifying: a callback can navigate away and unregister.
-        for (observer in observers.toList()) observer()
+        // A handler can unregister during notification; iterate over a separate list.
+        val currentListeners = ArrayList(listeners)
+        for (listener in currentListeners) listener.onGameChanged()
     }
 
     // Start fresh requests for this difficulty. Repository callbacks run later,
@@ -136,9 +134,21 @@ class GameModel(
     // Fewer available photos produce a shorter round; an unknown ID is ignored.
     fun startRound(firstId: String) {
         // ?: return exits early when no matching challenge exists (the Elvis operator).
-        val firstChallenge = challenges.firstOrNull { it.id == firstId } ?: return
-        val otherChallenges = challenges.filter { it.id != firstId }.shuffled().take(4)
-        round = RoundState(listOf(firstChallenge) + otherChallenges)
+        var firstChallenge: Challenge? = null
+        val otherChallenges = ArrayList<Challenge>()
+        for (challenge in challenges) {
+            if (challenge.id == firstId) firstChallenge = challenge
+            else otherChallenges.add(challenge)
+        }
+        if (firstChallenge == null) return
+        java.util.Collections.shuffle(otherChallenges)
+        val roundChallenges = ArrayList<Challenge>()
+        roundChallenges.add(firstChallenge)
+        for (challenge in otherChallenges) {
+            if (roundChallenges.size == 5) break
+            roundChallenges.add(challenge)
+        }
+        round = RoundState(roundChallenges)
         saveRoundAndNotify()
     }
 
@@ -188,7 +198,8 @@ class GameModel(
     // as the document name, so a retry addresses the same score record.
     fun saveLatestScore() {
         val result = round?.results?.lastOrNull() ?: return
-        if (!scoresBeingSaved.add(result.id)) return
+        if (scoresBeingSaved.contains(result.id)) return
+        scoresBeingSaved.add(result.id)
         message = "Saving score…"
         notifyChange()
         repository.saveScore(result) { error ->
@@ -225,7 +236,7 @@ class GameModel(
 
     // done is a callback returning true/false to the controller when validation or
     // the upload finishes. The repository's separate callback reports an optional error.
-    fun submitPhoto(done: (Boolean) -> Unit) {
+    fun submitPhoto(done: SubmissionListener) {
         // Ignore another submit request while an upload is already pending.
         if (submitting) return
         val title = draftTitle.trim()
@@ -235,7 +246,7 @@ class GameModel(
         if (title.length !in 3..80 || location == null || photo == null) {
             message = "Enter a title of 3–80 characters, choose a photo, and tap its campus location."
             notifyChange()
-            done(false)
+            done.onResult(false)
             return
         }
         submitting = true
@@ -249,7 +260,7 @@ class GameModel(
             // Retain the draft after a failure so the player can retry it.
             message = error ?: "Photo submitted. It is now available to other players."
             notifyChange()
-            done(error == null)
+            done.onResult(error == null)
         }
     }
 

@@ -1,5 +1,9 @@
 package edu.umd.geoguessr.platform
 
+import edu.umd.geoguessr.model.SignInListener
+import edu.umd.geoguessr.model.CompletionListener
+import edu.umd.geoguessr.model.ChallengeListener
+import edu.umd.geoguessr.model.BestScoreListener
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.AuthResult
@@ -40,10 +44,10 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
 
     // Reuse Firebase's existing player when available; otherwise sign in anonymously.
     // done receives either a player ID or an error. No email/password screen is required.
-    private fun signedIn(done: (String?, String?) -> Unit) {
+    private fun signedIn(done: SignInListener) {
         val currentUser = authentication.currentUser
         if (currentUser != null) {
-            done(currentUser.uid, null)
+            done.onResult(currentUser.uid, null)
             return
         }
         // Browsing and personal-best requests may start together. Share one sign-in.
@@ -51,29 +55,29 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         signInTask = pendingSignIn
         pendingSignIn.addOnSuccessListener { result ->
             signInTask = null
-            done(result.user!!.uid, null)
+            done.onResult(result.user!!.uid, null)
         }
         pendingSignIn.addOnFailureListener { error ->
             signInTask = null
-            done(null, error.localizedMessage ?: "Sign-in failed")
+            done.onResult(null, error.localizedMessage ?: "Sign-in failed")
         }
     }
 
     // Read only this player's scores, ordered highest first. limit(1) fetches the
     // best individual guess, rather than calculating a total for all rounds.
-    override fun bestScore(done: (Int?, String?) -> Unit) {
+    override fun bestScore(done: BestScoreListener) {
         signedIn { playerId, error ->
             if (error != null) {
-                done(null, error)
+                done.onResult(null, error)
             } else {
                 database.collection("players").document(playerId!!).collection("scores")
                     .orderBy("points", Query.Direction.DESCENDING).limit(1).get()
                     .addOnSuccessListener { snapshot ->
                         val bestDocument = snapshot.documents.firstOrNull()
                         val points = bestDocument?.getLong("points")?.toInt()
-                        done(points, null)
+                        done.onResult(points, null)
                     }
-                    .addOnFailureListener { failure -> done(null, failure.localizedMessage) }
+                    .addOnFailureListener { failure -> done.onResult(null, failure.localizedMessage) }
             }
         }
     }
@@ -82,7 +86,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     // a snapshot listener reports the initial data and later matching data changes.
     override fun observe(
         difficulty: Difficulty,
-        update: (List<Challenge>?, String?) -> Unit
+        update: ChallengeListener
     ): Subscription {
         // Cancellation can happen while sign-in is still pending. Check this flag
         // before attaching or forwarding a listener so an old screen receives no updates.
@@ -91,7 +95,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         signedIn { _, error ->
             if (!cancelled) {
                 if (error != null) {
-                    update(null, error)
+                    update.onResult(null, error)
                 } else {
                     // Use the stored enum name (EASY/MEDIUM/HARD). Limit the browser to 100
                     // matching records; GameModel sorts the returned list for display.
@@ -106,7 +110,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                                     if (challenge != null) challenges.add(challenge)
                                 }
                             }
-                            update(challenges, failure?.localizedMessage)
+                            update.onResult(challenges, failure?.localizedMessage)
                         }
                     }
                 }
@@ -148,11 +152,11 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         photo: ByteArray,
         point: LatLng,
         difficulty: Difficulty,
-        done: (String?) -> Unit
+        done: CompletionListener
     ) {
         signedIn { playerId, error ->
             if (error != null) {
-                done(error)
+                done.onResult(error)
             } else {
                 uploadPhoto(playerId!!, title, photo, point, difficulty, done)
             }
@@ -167,7 +171,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         photo: ByteArray,
         point: LatLng,
         difficulty: Difficulty,
-        done: (String?) -> Unit
+        done: CompletionListener
     ) {
         val challengeId = UUID.randomUUID().toString()
         val reference = storage.reference.child("photos/$playerId/$challengeId.jpg")
@@ -181,9 +185,9 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                             difficulty, reference, done
                         )
                     }
-                    .addOnFailureListener { error -> done(photoStorageError(error)) }
+                    .addOnFailureListener { error -> done.onResult(photoStorageError(error)) }
             }
-            .addOnFailureListener { error -> done(photoStorageError(error)) }
+            .addOnFailureListener { error -> done.onResult(photoStorageError(error)) }
     }
 
     // After the image upload, store its URL and game metadata in Firestore.
@@ -196,7 +200,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         point: LatLng,
         difficulty: Difficulty,
         reference: StorageReference,
-        done: (String?) -> Unit
+        done: CompletionListener
     ) {
         // Use the existing field names expected by other installs and the deployed rules.
         // FirebasePoint is an alias for Firestore's GeoPoint, separate from our model type.
@@ -210,11 +214,11 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             "createdAt" to FieldValue.serverTimestamp()
         )
         database.collection("challenges").document(challengeId).set(fields)
-            .addOnSuccessListener { done(null) }
+            .addOnSuccessListener { done.onResult(null) }
             .addOnFailureListener { error ->
                 // Avoid an orphaned photo when its challenge cannot be saved.
                 reference.delete()
-                done(error.localizedMessage ?: "Could not save photo details")
+                done.onResult(error.localizedMessage ?: "Could not save photo details")
             }
     }
 
@@ -235,10 +239,10 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
 
     // Store a result under players/{playerId}/scores/{resultId}. The UID scopes
     // the record to the current player, and Firebase rules enforce that ownership.
-    override fun saveScore(result: GuessResult, done: (String?) -> Unit) {
+    override fun saveScore(result: GuessResult, done: CompletionListener) {
         signedIn { playerId, error ->
             if (error != null) {
-                done(error)
+                done.onResult(error)
             } else {
                 val fields = mapOf(
                     "challengeId" to result.challenge.id,
@@ -250,9 +254,9 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 // Reusing result.id makes a retry update the same score document.
                 database.collection("players").document(playerId!!)
                     .collection("scores").document(result.id).set(fields)
-                    .addOnSuccessListener { done(null) }
+                    .addOnSuccessListener { done.onResult(null) }
                     .addOnFailureListener { failure ->
-                        done(failure.localizedMessage ?: "Could not save score")
+                        done.onResult(failure.localizedMessage ?: "Could not save score")
                     }
             }
         }

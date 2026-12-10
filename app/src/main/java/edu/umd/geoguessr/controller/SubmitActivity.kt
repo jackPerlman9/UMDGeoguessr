@@ -1,5 +1,8 @@
 package edu.umd.geoguessr.controller
 
+import edu.umd.geoguessr.model.SubmissionListener
+import edu.umd.geoguessr.model.PhotoImportListener
+import com.google.android.gms.maps.GoogleMap
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -13,6 +16,8 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import edu.umd.geoguessr.R
+import edu.umd.geoguessr.model.GameListener
+import android.view.View
 import com.google.android.gms.maps.model.LatLng
 import edu.umd.geoguessr.platform.MapPanel
 
@@ -33,7 +38,7 @@ class SubmitActivity : BaseActivity() {
     // Track the byte-array object used for the preview so unrelated model updates
     // do not repeatedly decode the same JPEG.
     private var displayedPhoto: ByteArray? = null
-    private val modelListener: () -> Unit = { updateView() }
+    private val gameHandler = GameHandler()
 
     // Inflate the view, register input callbacks, restore the shared draft, and set up the map.
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,12 +55,13 @@ class SubmitActivity : BaseActivity() {
         // so a newly created Activity can recover the draft after rotation.
         titleInput.setText(model.draftTitle)
         titleInput.addTextChangedListener(TitleHandler())
-        mapPanel = MapPanel(this, savedInstanceState, ::selectLocation)
+        mapPanel = MapPanel(this, savedInstanceState, MapHandler())
         // image/* lets the picker show supported image documents. PhotoModel later
         // validates the selected content and converts it to our upload JPEG format.
-        chooseButton.setOnClickListener { photoPicker.launch(arrayOf("image/*")) }
-        submitButton.setOnClickListener { submitPhoto() }
-        findViewById<Button>(R.id.back).setOnClickListener { finish() }
+        val buttonHandler = ButtonHandler()
+        chooseButton.setOnClickListener(buttonHandler)
+        submitButton.setOnClickListener(buttonHandler)
+        findViewById<Button>(R.id.back).setOnClickListener(buttonHandler)
     }
 
     // Resolve XML IDs after setContentView; controllers keep typed references for later redraws.
@@ -81,36 +87,24 @@ class SubmitActivity : BaseActivity() {
     // either JPEG bytes or an error; successful bytes become the shared draft.
     private fun importPhoto(uri: Uri) {
         statusLabel.setText(R.string.preparing_photo)
-        app.photos.importPhoto(uri) { bytes, error ->
-            if (bytes != null) {
-                // The draft belongs to the shared model, so rotation keeps it.
-                model.updateDraftPhoto(bytes)
-            } else if (!isDestroyed && !isFinishing) {
-                statusLabel.text = error ?: getString(R.string.photo_import_failed)
-            }
-        }
+        app.photos.importPhoto(uri, PhotoHandler())
     }
 
     // Start validation/upload through GameModel. Close this Activity only after
     // success; a failed submission keeps the draft available for another attempt.
     private fun submitPhoto() {
-        model.submitPhoto { success ->
-            if (success && !isDestroyed && !isFinishing) {
-                Toast.makeText(this, R.string.photo_submitted, Toast.LENGTH_LONG).show()
-                finish()
-            }
-        }
+        model.submitPhoto(SubmissionHandler())
     }
 
     // Register for model changes, including asynchronous import/upload completion.
     override fun onStart() {
         super.onStart()
-        model.addObserver(modelListener)
+        model.addGameListener(gameHandler)
     }
 
     // Do not redraw the old screen after navigation or rotation.
     override fun onStop() {
-        model.removeObserver(modelListener)
+        model.removeGameListener(gameHandler)
         super.onStop()
     }
 
@@ -166,6 +160,49 @@ class SubmitActivity : BaseActivity() {
         override fun afterTextChanged(text: Editable?) {}
         override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
             model.updateDraftTitle(text.toString())
+        }
+    }
+
+    // Step 1: implement the listener; the field above creates its handler object.
+    // onStart registers that object and onStop removes it.
+    inner class GameHandler : GameListener {
+        override fun onGameChanged() {
+            updateView()
+        }
+    }
+
+    inner class ButtonHandler : View.OnClickListener {
+        override fun onClick(view: View) {
+            when (view.id) {
+                R.id.choosePhoto -> photoPicker.launch(arrayOf("image/*"))
+                R.id.publish -> submitPhoto()
+                R.id.back -> finish()
+            }
+        }
+    }
+
+    inner class MapHandler : GoogleMap.OnMapClickListener {
+        override fun onMapClick(point: LatLng) {
+            selectLocation(point)
+        }
+    }
+
+    inner class PhotoHandler : PhotoImportListener {
+        override fun onResult(bytes: ByteArray?, error: String?) {
+            if (bytes != null) {
+                model.updateDraftPhoto(bytes)
+            } else if (!isDestroyed && !isFinishing) {
+                statusLabel.text = error ?: getString(R.string.photo_import_failed)
+            }
+        }
+    }
+
+    inner class SubmissionHandler : SubmissionListener {
+        override fun onResult(success: Boolean) {
+            if (success && !isDestroyed && !isFinishing) {
+                Toast.makeText(this@SubmitActivity, R.string.photo_submitted, Toast.LENGTH_LONG).show()
+                finish()
+            }
         }
     }
 }

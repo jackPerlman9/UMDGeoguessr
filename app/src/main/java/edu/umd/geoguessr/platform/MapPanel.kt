@@ -29,7 +29,7 @@ import edu.umd.geoguessr.model.Campus
 class MapPanel(
     private val activity: AppCompatActivity,
     savedInstanceState: Bundle?,
-    private val locationSelected: ((LatLng) -> Unit)?
+    private val locationSelected: GoogleMap.OnMapClickListener?
 ) : OnMapReadyCallback {
     // This is a view adapter shared by three controllers. A callback sends taps
     // back to the controller; it does not read/write game data or Firebase itself.
@@ -102,16 +102,16 @@ class MapPanel(
         if (!restoringCamera) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(Campus.center, 15f))
         }
-        map.setOnMapClickListener { point -> selectPoint(point) }
+        map.setOnMapClickListener(locationSelected)
         // Building labels intercept some taps, so they should also place a pin.
-        map.setOnPoiClickListener { place -> selectPoint(place.latLng) }
+        map.setOnPoiClickListener(PoiHandler())
         updateMarkers()
     }
 
-    // Forward the same LatLng supplied by Google Maps if a tap callback
-    // exists. Results passes null, making map taps leave game state unchanged.
-    private fun selectPoint(point: LatLng) {
-        locationSelected?.invoke(point)
+    inner class PoiHandler : GoogleMap.OnPoiClickListener {
+        override fun onPoiClick(place: com.google.android.gms.maps.model.PointOfInterest) {
+            locationSelected?.onMapClick(place.latLng)
+        }
     }
 
     // Google Maps markers accept bitmap descriptors. Render our vector pin

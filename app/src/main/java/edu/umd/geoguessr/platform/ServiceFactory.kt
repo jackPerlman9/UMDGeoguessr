@@ -1,5 +1,7 @@
 package edu.umd.geoguessr.platform
 
+import edu.umd.geoguessr.model.CompletionListener
+import edu.umd.geoguessr.model.ChallengeListener
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -66,9 +68,9 @@ private class MissingConfiguration : ChallengeRepository {
     // no active Firebase listener to detach.
     override fun observe(
         difficulty: Difficulty,
-        update: (List<Challenge>?, String?) -> Unit
+        update: ChallengeListener
     ): Subscription {
-        update(null, error)
+        update.onResult(null, error)
         return Subscription { }
     }
 
@@ -78,13 +80,13 @@ private class MissingConfiguration : ChallengeRepository {
         photo: ByteArray,
         point: LatLng,
         difficulty: Difficulty,
-        done: (String?) -> Unit
+        done: CompletionListener
     ) {
-        done(error)
+        done.onResult(error)
     }
 
     // Report the same setup error if a saved round attempts a score retry.
-    override fun saveScore(result: GuessResult, done: (String?) -> Unit) {
-        done(error)
+    override fun saveScore(result: GuessResult, done: CompletionListener) {
+        done.onResult(error)
     }
 }

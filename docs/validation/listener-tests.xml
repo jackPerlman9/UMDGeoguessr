@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="32" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-10T21:58:53" hostname="localhost">
+  <testsuite name="edu.umd.geoguessr.model.CompatibilityTest" tests="9" failures="0" errors="0" skipped="0" time="0.300" timestamp="2026-12-10T21:58:53" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="oversizedSourcePhotoIsRejected" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.074" />
+    <testcase name="invalidStoredLatitudeIsRejectedBeforeMapsClampsIt" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.005" />
+    <testcase name="nativeLocationDistanceIsReasonableAcrossCampus" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.002" />
+    <testcase name="olderRoundJsonRestoresResultIdAndSelectedPin" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.006" />
+    <testcase name="bundledGuessSoundLoadsAndPlaysThroughSoundPool" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.177" />
+    <testcase name="preferencesFromEarlierInstallRemainReadable" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.006" />
+    <testcase name="damagedRoundDoesNotCrashStartup" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.005" />
+    <testcase name="unreadablePhotoReturnsAnError" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.006" />
+    <testcase name="importCorrectsJpegOrientationAndReturnsOnMainThread" classname="edu.umd.geoguessr.model.CompatibilityTest" time="0.019" />
+  </testsuite>
+  <testsuite name="edu.umd.geoguessr.model.GameModelTest" tests="23" failures="0" errors="0" skipped="0" time="0.045" timestamp="2026-12-10T21:58:53" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="submissionValidatesAndClearsDraftOnSuccess" classname="edu.umd.geoguessr.model.GameModelTest" time="0.004" />
+    <testcase name="staleDifficultyCallbackCannotReplaceCurrentList" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="retryCannotDuplicateAPendingScoreWrite" classname="edu.umd.geoguessr.model.GameModelTest" time="0.003" />
+    <testcase name="duplicateRegistrationDoesNotDuplicateLaterNotifications" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="aHandlerCanUnregisterDuringNotification" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="scoreDecreasesWithDistance" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="guessingRequiresPinAndCannotDoubleSubmit" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="completedRoundStopsAtFiveAndRestoresSharedData" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="identicalLocationEarnsFullPoints" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="preferencesWriteThroughModel" classname="edu.umd.geoguessr.model.GameModelTest" time="0.005" />
+    <testcase name="campusBounds" classname="edu.umd.geoguessr.model.GameModelTest" time="0.003" />
+    <testcase name="scoreRetryUsesSameDocumentId" classname="edu.umd.geoguessr.model.GameModelTest" time="0.007" />
+    <testcase name="stoppedListenerDoesNotUpdateScreen" classname="edu.umd.geoguessr.model.GameModelTest" time="0.000" />
+    <testcase name="roundStartsWithChosenChallengeAndAtMostFiveUniquePhotos" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="knownDistanceAndSymmetry" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="nonfiniteCoordinateRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="outsideCampusInputCannotChangeSavedPinOrDraft" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="negativeDistanceRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.002" />
+    <testcase name="aSingleAvailablePhotoCompletesAOnePhotoRound" classname="edu.umd.geoguessr.model.GameModelTest" time="0.000" />
+    <testcase name="failedUploadRetainsDraftAndCanBeRetried" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="secondTapCannotStartAnotherPendingUpload" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="stalePersonalBestCallbackIsIgnored" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+    <testcase name="invalidRoundResultOrderRejected" classname="edu.umd.geoguessr.model.GameModelTest" time="0.001" />
+  </testsuite>
+</testsuites>

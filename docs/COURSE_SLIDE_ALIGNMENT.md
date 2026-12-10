@@ -25,7 +25,7 @@ Google Maps retains SupportMapFragment, getMapAsync, OnMapReadyCallback, GoogleM
 
 Permissions/Camera use ActivityResultLauncher, contracts, callbacks, Uri, Bitmap, and ImageView. Our OpenDocument contract selects an existing photo through that same framework. The app does not capture the camera or read device GPS, so it does not add unrelated camera/location permissions.
 
-Threads/Server Tasks require background network work and UI-thread view updates. PhotoModel uses the standard Executor/Handler/Looper APIs for that purpose. GPS also introduces Executor versus Looper. The exact image-work-pool implementation and Handler posting are supporting SDK usage beyond the specific ServerTask subclass example; they avoid retaining an Activity across an image import.
+Threads/Server Tasks require background network work and UI-thread view updates. PhotoModel now uses named PhotoLoadTask/PhotoImportTask Thread subclasses and PhotoResult/ImportResult Runnable classes, following ServerTask and UIThread. Handler posting is supporting SDK usage beyond the example's Activity.runOnUiThread; they avoid retaining an Activity across an image import.
 
 Banner Advertising slides 67 onward specify AdView pause/resume/destroy ordering. ResultsActivity already follows it and uses official Google test IDs. XML styles, colors, resource strings, findViewById, Intents, Toast, and lifecycle methods continue the earlier examples. Bindings is an optional alternative in the slides, so findViewById remains valid.
 
@@ -33,7 +33,7 @@ Banner Advertising slides 67 onward specify AdView pause/resume/destroy ordering
 
 The course does not supply a campus-photo game, round model, points rule, or upload pipeline. Those domain classes/calculations must be implemented by the group. The exponential points rule remains our game rule, while geographic distance is delegated to Android.
 
-The repository/store interfaces and model redraw callbacks organize that domain code using interfaces and functions taught in class. Their exact architecture, cancellation/version guards, immutable round copies, and retry guards are application design choices, not named frameworks copied from the slides. They protect stale replies, shared screens, and existing data; removing them solely to reduce line count would lose behavior.
+The repository/store interfaces and named model event listeners organize that domain code using interfaces and functions taught in class. Their exact architecture, cancellation/version guards, immutable round copies, and retry guards are application design choices, not named frameworks copied from the slides. They protect stale replies, shared screens, and existing data; removing them solely to reduce line count would lose behavior.
 
 Firestore, Cloud Storage, Anonymous Authentication, JPEG compression, EXIF correction, size limits, and upload cleanup extend the small Realtime Database classroom example. Firestore remains configured while the group considers whether to migrate. Realtime Database can store titles, coordinates, photo URLs, and scores; actual photos should continue in Cloud Storage. Switching database products would require record migration, different listeners/queries, new rules, and verification for both installs. No database migration or rules publication was done in this review.
 
@@ -72,3 +72,33 @@ Build, lint, the 22 on-device model scenarios, and 9 Android compatibility/integ
 - `app 7: Server Tasks/8B_UIThread.pptx`: 5 slides.
 - `app 7: Server Tasks/8D_JSON.pptx`: 13 slides.
 - `app 9: Firebase/8-Firebase.ppt`: 36 slides.
+
+## Follow-up: explicit listener and organization review
+
+The function-valued observer collection was replaced with `ArrayList<GameListener>`. `GameHandler.onGameChanged` is the named event method, with explicit registration/removal and duplicate prevention. The snapshot list protects notification when a handler unregisters itself. These are game-specific names applying Tic Tac Toe's three-step event pattern (slides 38–45), rather than a claim that the course supplied a GameListener API.
+
+Every screen now declares ButtonHandler; challenge buttons use ChallengeHandler to retain their challenge ID. SoundHandler implements CompoundButton.OnCheckedChangeListener. Guess/submission MapHandler implements GoogleMap.OnMapClickListener; MapPanel's PoiHandler forwards building-label taps through that SDK listener. PhotoHandler and SubmissionHandler implement named result contracts. PhotoSelectionHandler, TitleHandler, DifficultyHandler, and BannerHandler retain the corresponding Android listener interfaces.
+
+The former app callback declarations such as `(Bitmap?) -> Unit` and `(String?) -> Unit` now have named contracts in ServiceListeners.kt. Kotlin's `fun interface` marks a single-method functional interface so internal/test callbacks can use the lambda alternative explicitly taught on Tic Tac Toe slide 46. It is a language feature implementing that concept; the exact declaration syntax is an extension to the slide examples. The controllers instantiate named handlers rather than using that shortcut for photo/submission results. Remaining SDK lambdas are listener implementations, not a second observer framework.
+
+PhotoModel uses named Thread/Runnable classes following ServerTask and UIThread. Round selection, duplicate challenge validation, and pending score tracking use explicit loops/ArrayList. Named SDK callbacks and straight-line model actions retain stale-reply, retry-ID, and saved-round behavior.
+
+### Source review coverage
+
+- GeoApplication/BaseActivity: shared model startup, Intent navigation, AppCompat lifecycle, edge-to-edge insets. Application-owned initialization and WindowInsets remain documented Android support beyond the literal Mortgage example.
+- ChallengesActivity: findViewById, initializeViews/initializeListeners/updateView, ButtonHandler/ChallengeHandler, SoundHandler, DifficultyHandler, GameHandler.
+- GuessActivity: ButtonHandler, MapHandler, PhotoHandler, GameHandler, progress rendering, SoundPool and lifecycle guards.
+- ResultsActivity: ButtonHandler, PhotoHandler, GameHandler, shared result rendering, banner lifecycle.
+- SubmitActivity: ButtonHandler, MapHandler, PhotoHandler, SubmissionHandler, PhotoSelectionHandler, TitleHandler, GameHandler.
+- GameModel/GameListener: named registration/notification, explicit round selection, validation, model state, retry/stale-reply protection.
+- GameTypes/ServiceListeners: taught classes/interfaces/data containers and named operation results; game domain rules remain application code.
+- LocalStores: SharedPreferences and JSONObject/JSONArray; stable existing field names retained.
+- PhotoModel: named background tasks/UI delivery; streams, bitmap processing, JPEG/EXIF and size guards. EXIF and upload preparation remain required extensions.
+- FirebaseRepository/ServiceFactory: SDK sign-in, reads, snapshot listeners, writes and error results behind the model; existing Firestore/Storage/Auth are still extensions beyond Realtime Database class examples.
+- MapPanel/MapTouchFrameLayout: SupportMapFragment, OnMapReadyCallback, SDK map event handlers, markers/camera and touch dispatch. Bounds, result lines, and scroll interception support this game's UX.
+- AdPanel: AdView/AdRequest, named BannerHandler, SDK initialization and lifecycle forwarding; official test IDs retained.
+- XML layouts/resources/manifest/Gradle: stable IDs used by handlers, course styles/colors/string resources, permissions and service metadata; no storage/schema/configuration migration.
+
+This review covers the hand-written application source and its view/configuration connections. It does not claim every line or app-specific helper appears verbatim in a slide, or that the instructor has approved all extensions. The requirements for photo sharing and two new UI components still need APIs beyond the lecture demonstrations. Those differences are recorded rather than presented as taught material.
+
+Validation after this follow-up: 32 device tests, 9 live read-only smoke checks, successful build, and zero lint errors. See TESTING.md.

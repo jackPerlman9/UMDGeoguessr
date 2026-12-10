@@ -31,13 +31,13 @@ Finally show photo submission. `PhotoSelectionHandler` receives the selected doc
 - `GameTypes.kt`: Data containers, difficulty names, campus bounds, scoring, and the small service contracts.
 - `GameModel.kt`: Game actions, current round, draft validation, model listeners, and calls to persistence/services.
 - `LocalStores.kt`: SharedPreferences and JSON reads/writes. This combines the preferences concept from Mortgage V3 with JSON from the Server examples.
-- `PhotoModel.kt`: Bounded image reads, resizing, orientation correction, and JPEG preparation. A worker pool runs slow work in the background; a main-thread Handler delivers the result, following the same principle as ServerTask's `runOnUiThread`.
+- `PhotoModel.kt`: Bounded image reads, resizing, orientation correction, and JPEG preparation. Named Thread subclasses run slow work in the background; named Runnable classes deliver the result through a main-thread Handler, following the same principle as ServerTask's `runOnUiThread`.
 
 ## Explain the extra concepts plainly
 
 A **data class** is a container for related values. For example, a `Challenge` holds an ID, title, photo URL, location, and difficulty. Kotlin supplies equality and `copy`; `RoundState.copy` creates the next round snapshot without changing an older result.
 
-A **model listener** is a function that redraws a screen after data changes. Activities register in `onStart` and unregister in `onStop`. This resembles a class event listener: an event happens, then the registered handler runs. The extra layer is needed because a Firebase reply can arrive after the original button click.
+A **model listener** is an object implementing `GameListener`. Each Activity has a named `GameHandler` whose `onGameChanged` method calls `updateView`. Activities create their handler once, register it using `addGameListener` in `onStart`, and remove it in `onStop`. This resembles a class event listener: an event happens, then the registered handler runs. The extra layer is needed because a Firebase reply can arrive after the original button click.
 
 A **repository** is the model's Firebase adapter. `GameModel` calls its simple operations without knowing SDK details. Tests can supply an in-memory replacement. Keeping this adapter behind the model supports the project's requirement that application-data access go through the model.
 

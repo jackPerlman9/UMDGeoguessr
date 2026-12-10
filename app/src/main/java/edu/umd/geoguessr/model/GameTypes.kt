@@ -62,7 +62,11 @@ data class RoundState(
     // challenge order. These rules also protect restored JSON from invalid state.
     init {
         require(challenges.isNotEmpty())
-        require(challenges.map { it.id }.distinct().size == challenges.size)
+        val challengeIds = ArrayList<String>()
+        for (challenge in challenges) {
+            require(!challengeIds.contains(challenge.id))
+            challengeIds.add(challenge.id)
+        }
         require(results.size <= challenges.size)
         for ((index, result) in results.withIndex()) {
             require(result.challenge == challenges[index])
@@ -140,15 +144,15 @@ interface ChallengeRepository {
 
     // Default implementation reports no best score. FirebaseRepository overrides
     // it to read the current player's highest-scoring guess.
-    fun bestScore(done: (Int?, String?) -> Unit) {
-        done(null, null)
+    fun bestScore(done: BestScoreListener) {
+        done.onResult(null, null)
     }
 
     // A live challenge listener returns a cancellation handle. update can be
     // called multiple times as shared data changes at the selected difficulty.
-    fun observe(difficulty: Difficulty, update: (List<Challenge>?, String?) -> Unit): Subscription
+    fun observe(difficulty: Difficulty, update: ChallengeListener): Subscription
     // Create a shared challenge from a title, JPEG bytes, location, and difficulty.
-    fun submit(title: String, photo: ByteArray, point: LatLng, difficulty: Difficulty, done: (String?) -> Unit)
+    fun submit(title: String, photo: ByteArray, point: LatLng, difficulty: Difficulty, done: CompletionListener)
     // Persist one completed guess; the existing result ID makes retry safe.
-    fun saveScore(result: GuessResult, done: (String?) -> Unit)
+    fun saveScore(result: GuessResult, done: CompletionListener)
 }

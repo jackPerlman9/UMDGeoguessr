@@ -17,6 +17,9 @@ These files have already been created. Start changes in the controller, model, o
 
 ## Shared application code
 
+- `app/src/main/java/edu/umd/geoguessr/model/GameListener.kt`: Named model-change event contract.
+- `app/src/main/java/edu/umd/geoguessr/model/ServiceListeners.kt`: Named service/image/submission result contracts.
+
 - `app/src/main/java/edu/umd/geoguessr/GeoApplication.kt`: Creates the shared application model and image model.
 - `app/src/main/java/edu/umd/geoguessr/controller/BaseActivity.kt`: Shared controller navigation, model access, and fixed system-bar insets.
 - `app/src/main/java/edu/umd/geoguessr/controller/ChallengesActivity.kt`: Browser controller, difficulty listener, preferences, and round start/resume.
@@ -57,7 +60,7 @@ These files have already been created. Start changes in the controller, model, o
 
 ## Tests
 
-- `app/src/androidTest/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-two on-device model regression scenarios, including retries and stale asynchronous replies.
+- `app/src/androidTest/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-three on-device model regression scenarios, including retries and stale asynchronous replies.
 
 - `app/src/androidTest/java/edu/umd/geoguessr/model/CompatibilityTest.kt`: Isolated device tests for earlier preferences/JSON and photo import.
 
