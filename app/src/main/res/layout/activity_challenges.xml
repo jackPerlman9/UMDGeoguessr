@@ -1,73 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- MVC View: declares appearance and control IDs. Its Activity handles events and renders model data. -->
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
+    <!-- Stack controls vertically and allow scrolling on smaller screens. BaseActivity adds system-bar insets to this content. -->
     <LinearLayout
         android:id="@+id/content"
         android:orientation="vertical"
         android:padding="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
+        <!-- Screen heading. Labels/styles come from resources so the same theme is used throughout. -->
         <TextView
             android:id="@+id/title"
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/app_name" />
+        <!-- Brief gameplay instructions; this is display text, not game logic. -->
         <TextView
             android:id="@+id/intro"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/home_instructions" />
+        <!-- Shows the repository description, including Firebase configuration status. -->
         <TextView
             android:id="@+id/mode"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
+        <!-- The controller formats the selected difficulty name in this label. -->
         <TextView
             android:id="@+id/difficultyLabel"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/difficulty_default" />
+        <!-- SeekBar positions 0, 1, and 2 correspond to Easy, Medium, and Hard. -->
         <SeekBar
             android:id="@+id/difficulty"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:max="2"
             android:contentDescription="@string/difficulty_description" />
+        <!-- SwitchCompat sends preference changes to the model through its listener. -->
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/sound"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:text="@string/sound_preference" />
+        <!-- The controller displays model status or error messages here. -->
         <TextView
             android:id="@+id/status"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/loading_challenges" />
+        <!-- Initially empty: the controller inserts one button per loaded challenge at runtime. -->
         <LinearLayout
             android:id="@+id/challenges"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+        <!-- Shown when the model has a saved round that can be resumed. -->
         <Button
             android:id="@+id/resumeRound"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/resume_round" />
+        <!-- Ask the model to refresh shared challenges and the personal best. -->
         <Button
             android:id="@+id/retry"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/refresh_challenges" />
+        <!-- Navigate to the photo submission controller. -->
         <Button
             android:id="@+id/submitPhoto"
             style="@style/Action"

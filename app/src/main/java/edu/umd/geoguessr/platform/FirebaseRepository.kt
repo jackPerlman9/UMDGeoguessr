@@ -29,11 +29,17 @@ import com.google.firebase.firestore.GeoPoint as FirebasePoint
  */
 class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     override val description = "Student photos from Firebase"
+    // The service adapter implements the model's repository contract. Auth provides
+    // a player ID, Firestore stores small records, and Storage holds JPEG files.
     private val authentication = FirebaseAuth.getInstance(app)
     private val database = FirebaseFirestore.getInstance(app)
     private val storage = FirebaseStorage.getInstance(app)
+    // A Task represents asynchronous work. Keep an unfinished sign-in task so
+    // simultaneous model requests can wait for the same anonymous sign-in.
     private var signInTask: Task<AuthResult>? = null
 
+    // Reuse Firebase's existing player when available; otherwise sign in anonymously.
+    // done receives either a player ID or an error. No email/password screen is required.
     private fun signedIn(done: (String?, String?) -> Unit) {
         val currentUser = authentication.currentUser
         if (currentUser != null) {
@@ -53,6 +59,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
+    // Read only this player's scores, ordered highest first. limit(1) fetches the
+    // best individual guess, rather than calculating a total for all rounds.
     override fun bestScore(done: (Int?, String?) -> Unit) {
         signedIn { playerId, error ->
             if (error != null) {
@@ -70,10 +78,14 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
+    // Subscribe to shared challenges at one difficulty. Unlike a one-time get,
+    // a snapshot listener reports the initial data and later matching data changes.
     override fun observe(
         difficulty: Difficulty,
         update: (List<Challenge>?, String?) -> Unit
     ): Subscription {
+        // Cancellation can happen while sign-in is still pending. Check this flag
+        // before attaching or forwarding a listener so an old screen receives no updates.
         var cancelled = false
         var firebaseListener: ListenerRegistration? = null
         signedIn { _, error ->
@@ -81,6 +93,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 if (error != null) {
                     update(null, error)
                 } else {
+                    // Use the stored enum name (EASY/MEDIUM/HARD). Limit the browser to 100
+                    // matching records; GameModel sorts the returned list for display.
                     val query = database.collection("challenges")
                         .whereEqualTo("difficulty", difficulty.name).limit(100)
                     firebaseListener = query.addSnapshotListener { snapshot, failure ->
@@ -98,12 +112,16 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 }
             }
         }
+        // Return a small model-level cancellation handle instead of exposing
+        // Firebase's ListenerRegistration to controllers.
         return Subscription {
             cancelled = true
             firebaseListener?.remove()
         }
     }
 
+    // Convert a Firestore document into the app's Challenge data class.
+    // Missing/invalid fields skip that record without discarding the whole list.
     private fun readChallenge(document: DocumentSnapshot): Challenge? {
         return try {
             val location = document.getGeoPoint("location") ?: return null
@@ -123,6 +141,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
+    // The public submission entry point obtains a player ID before making writes.
+    // GameModel has already validated the draft; deployed rules also enforce cloud access.
     override fun submit(
         title: String,
         photo: ByteArray,
@@ -139,6 +159,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
+    // Create one ID for the new challenge and its JPEG filename. Upload bytes
+    // to photos/{playerId}/{challengeId}.jpg, then obtain the download URL.
     private fun uploadPhoto(
         playerId: String,
         title: String,
@@ -164,6 +186,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             .addOnFailureListener { error -> done(photoStorageError(error)) }
     }
 
+    // After the image upload, store its URL and game metadata in Firestore.
+    // This is a separate operation from Storage, not an atomic cross-service transaction.
     private fun saveChallenge(
         challengeId: String,
         playerId: String,
@@ -174,6 +198,9 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         reference: StorageReference,
         done: (String?) -> Unit
     ) {
+        // Use the existing field names expected by other installs and the deployed rules.
+        // FirebasePoint is an alias for Firestore's GeoPoint, separate from our model type.
+        // serverTimestamp uses Firebase server time when the write is committed.
         val fields = mapOf(
             "title" to title,
             "photo" to photoUrl,
@@ -191,6 +218,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             }
     }
 
+    // Search nested causes for StorageException and translate missing-storage
+    // errors into setup guidance; other failures retain their diagnostic message.
     private fun photoStorageError(failure: Exception): String {
         var cause: Throwable? = failure
         while (cause != null && cause !is StorageException) cause = cause.cause
@@ -204,6 +233,8 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
+    // Store a result under players/{playerId}/scores/{resultId}. The UID scopes
+    // the record to the current player, and Firebase rules enforce that ownership.
     override fun saveScore(result: GuessResult, done: (String?) -> Unit) {
         signedIn { playerId, error ->
             if (error != null) {

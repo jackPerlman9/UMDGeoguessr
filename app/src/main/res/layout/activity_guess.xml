@@ -1,32 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- MVC View: declares appearance and control IDs. Its Activity handles events and renders model data. -->
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
+    <!-- Stack controls vertically and allow scrolling on smaller screens. BaseActivity adds system-bar insets to this content. -->
     <LinearLayout
         android:id="@+id/content"
         android:orientation="vertical"
         android:padding="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
+        <!-- Screen heading. Labels/styles come from resources so the same theme is used throughout. -->
         <TextView
             android:id="@+id/title"
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/guess_title" />
+        <!-- Readable completed-photo count, also used for the progress accessibility description. -->
         <TextView
             android:id="@+id/progressLabel"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
+        <!-- Horizontal ProgressBar: maximum is round length; progress is completed results. -->
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="16dp" />
+        <!-- ImageView displays pixels supplied by PhotoModel; fitCenter keeps the whole photo visible. -->
         <ImageView
             android:id="@+id/photo"
             android:layout_width="match_parent"
@@ -34,25 +40,30 @@
             android:scaleType="fitCenter"
             android:contentDescription="@string/photo_description"
             android:background="@color/white" />
+        <!-- Guessing instructions; the controller can replace them with an image-load error. -->
         <TextView
             android:id="@+id/hint"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/guess_instructions" />
+        <!-- Reuse the campus map view. MapPanel supplies the fragment and markers for this screen. -->
         <include layout="@layout/view_campus_map" />
+        <!-- Indicates whether the model currently has a selected guess pin. -->
         <TextView
             android:id="@+id/selection"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/no_pin_selected" />
+        <!-- Enabled by the controller only after the photo loads and a pin is selected. -->
         <Button
             android:id="@+id/submitGuess"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/lock_in_guess" />
+        <!-- Close this Activity and return to the previous screen. -->
         <Button
             android:id="@+id/back"
             style="@style/Action"

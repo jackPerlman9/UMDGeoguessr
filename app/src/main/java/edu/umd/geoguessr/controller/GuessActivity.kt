@@ -15,6 +15,7 @@ import edu.umd.geoguessr.platform.MapPanel
 
 /** Controller: display a challenge, accept a map pin, and ask the model to score it. */
 class GuessActivity : BaseActivity() {
+    // View references are assigned from activity_guess.xml after the layout is inflated.
     private lateinit var photoView: ImageView
     private lateinit var progressBar: ProgressBar
     private lateinit var progressLabel: TextView
@@ -23,10 +24,15 @@ class GuessActivity : BaseActivity() {
     private lateinit var guessButton: Button
     private lateinit var mapPanel: MapPanel
 
+    // Remember which asynchronous image request belongs to this screen.
+    // A String? can hold a URL or null; photoReady prevents guessing before loading succeeds.
     private var requestedPhoto: String? = null
     private var photoReady = false
+    // This function is registered with the model so state changes trigger a redraw.
     private val modelListener: () -> Unit = { updateView() }
 
+    // Require an existing round before showing controls. This guard also handles
+    // a screen being recreated when no usable saved round exists.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (model.round == null) {
@@ -36,11 +42,14 @@ class GuessActivity : BaseActivity() {
         setContentView(R.layout.activity_guess)
         applyScreenInsets(findViewById(R.id.content))
         initializeViews()
+        // ::selectLocation passes a method as the map-tap callback. The map adapter
+        // converts a Google Maps coordinate into the model's GeoPoint.
         mapPanel = MapPanel(this, savedInstanceState, ::selectLocation)
         guessButton.setOnClickListener { submitGuess() }
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
     }
 
+    // Link XML IDs to typed Kotlin references, including the horizontal round-progress bar.
     private fun initializeViews() {
         photoView = findViewById(R.id.photo)
         progressBar = findViewById(R.id.progress)
@@ -50,6 +59,8 @@ class GuessActivity : BaseActivity() {
         guessButton = findViewById(R.id.submitGuess)
     }
 
+    // The model validates and saves the pin. Invalid campus coordinates produce
+    // a short Toast message instead of crashing the Activity.
     private fun selectLocation(point: GeoPoint) {
         try {
             model.selectGuess(point)
@@ -58,40 +69,54 @@ class GuessActivity : BaseActivity() {
         }
     }
 
+    // The model computes and saves the result. If it returns null, required
+    // guess data is missing, so stay on this screen without navigating.
     private fun submitGuess() {
         if (model.submitGuess() == null) return
         if (model.sound) playGuessSound()
+        // Results reads the same shared round. Finish this guessing screen so Back
+        // does not reopen an already submitted guess.
         go(ResultsActivity::class.java)
         finish()
     }
 
+    // Play a brief system tone when the saved sound preference is enabled.
+    // Release the audio resource after playback rather than keeping it for the round.
     private fun playGuessSound() {
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 50)
         tone.startTone(ToneGenerator.TONE_PROP_ACK, 150)
         guessButton.postDelayed({ tone.release() }, 250)
     }
 
+    // Register only after map setup succeeded. ::mapPanel.isInitialized checks
+    // whether lateinit was assigned, because onCreate can return early.
     override fun onStart() {
         super.onStart()
         if (::mapPanel.isInitialized) model.addObserver(modelListener)
     }
 
+    // Stop model-driven redraws while this Activity is no longer visible.
     override fun onStop() {
         model.removeObserver(modelListener)
         super.onStop()
     }
 
+    // Drop map event listeners when this Activity is destroyed.
+    // SupportMapFragment itself handles the Google Map lifecycle.
     override fun onDestroy() {
         if (::mapPanel.isInitialized) mapPanel.release()
         super.onDestroy()
     }
 
+    // Read one round snapshot and render progress, selected pin, photo, and button state.
     private fun updateView() {
         val round = model.round ?: return
         if (round.complete) {
             guessButton.isEnabled = false
             return
         }
+        // Completed results are the progress value; the number of photos is the maximum.
+        // The text/contentDescription also communicates progress without relying on the bar.
         progressBar.max = round.challenges.size
         progressBar.progress = round.results.size
         progressLabel.text = getString(
@@ -101,9 +126,12 @@ class GuessActivity : BaseActivity() {
         selectionLabel.setText(
             if (round.selected == null) R.string.no_pin_selected else R.string.pin_selected
         )
+        // Only show the player's pin here. Passing no answer keeps the actual location hidden.
         mapPanel.show(round.selected, null)
 
         val challenge = round.current ?: return
+        // Request an image only when its source changes; model notifications should
+        // not repeatedly download the same photo.
         if (challenge.photo != requestedPhoto) {
             requestedPhoto = challenge.photo
             photoReady = false
@@ -112,16 +140,19 @@ class GuessActivity : BaseActivity() {
         guessButton.isEnabled = round.selected != null && photoReady
     }
 
+    // PhotoModel handles network/decoding work, then delivers its callback on the UI thread.
     private fun loadChallengePhoto(source: String) {
         app.photos.load(source) { bitmap -> showLoadedPhoto(source, bitmap) }
     }
 
+    // This runs after image loading finishes, possibly much later than the original request.
     private fun showLoadedPhoto(source: String, bitmap: Bitmap?) {
         // Ignore a response belonging to an old screen or a previous photo.
         if (isDestroyed || isFinishing || requestedPhoto != source) return
         photoReady = bitmap != null
         photoView.setImageBitmap(bitmap)
         if (bitmap == null) hintLabel.setText(R.string.photo_unavailable)
+        // Both a loaded photo and a selected pin are required before the button can submit.
         guessButton.isEnabled = photoReady && model.round?.selected != null
     }
 }

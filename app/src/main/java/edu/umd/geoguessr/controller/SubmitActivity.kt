@@ -18,6 +18,8 @@ import edu.umd.geoguessr.platform.MapPanel
 
 /** Controller for selecting a document, its campus location, and submitting it. */
 class SubmitActivity : BaseActivity() {
+    // References to activity_submit.xml controls. User input becomes a draft
+    // in the shared model, while these properties refer only to this screen's views.
     private lateinit var titleInput: EditText
     private lateinit var photoView: ImageView
     private lateinit var statusLabel: TextView
@@ -25,10 +27,15 @@ class SubmitActivity : BaseActivity() {
     private lateinit var chooseButton: Button
     private lateinit var submitButton: Button
     private lateinit var mapPanel: MapPanel
+    // The launcher opens Android's document picker; its callback receives a Uri
+    // (a reference to the selected document), not the image bytes themselves.
     private lateinit var photoPicker: ActivityResultLauncher<Array<String>>
+    // Track the byte-array object used for the preview so unrelated model updates
+    // do not repeatedly decode the same JPEG.
     private var displayedPhoto: ByteArray? = null
     private val modelListener: () -> Unit = { updateView() }
 
+    // Inflate the view, register input callbacks, restore the shared draft, and set up the map.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_submit)
@@ -39,14 +46,19 @@ class SubmitActivity : BaseActivity() {
         photoPicker = registerForActivityResult(
             ActivityResultContracts.OpenDocument(), PhotoSelectionHandler()
         )
+        // Restore text before attaching the watcher. Subsequent edits update the model
+        // so a newly created Activity can recover the draft after rotation.
         titleInput.setText(model.draftTitle)
         titleInput.addTextChangedListener(TitleHandler())
         mapPanel = MapPanel(this, savedInstanceState, ::selectLocation)
+        // image/* lets the picker show supported image documents. PhotoModel later
+        // validates the selected content and converts it to our upload JPEG format.
         chooseButton.setOnClickListener { photoPicker.launch(arrayOf("image/*")) }
         submitButton.setOnClickListener { submitPhoto() }
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
     }
 
+    // Resolve XML IDs after setContentView; controllers keep typed references for later redraws.
     private fun initializeViews() {
         titleInput = findViewById(R.id.photoTitle)
         photoView = findViewById(R.id.photo)
@@ -56,6 +68,7 @@ class SubmitActivity : BaseActivity() {
         submitButton = findViewById(R.id.publish)
     }
 
+    // Ask the model to accept a campus point; show a Toast if validation rejects it.
     private fun selectLocation(point: GeoPoint) {
         try {
             model.updateDraftPoint(point)
@@ -64,6 +77,8 @@ class SubmitActivity : BaseActivity() {
         }
     }
 
+    // The model reads/converts the image in the background. Its callback supplies
+    // either JPEG bytes or an error; successful bytes become the shared draft.
     private fun importPhoto(uri: Uri) {
         statusLabel.setText(R.string.preparing_photo)
         app.photos.importPhoto(uri) { bytes, error ->
@@ -76,6 +91,8 @@ class SubmitActivity : BaseActivity() {
         }
     }
 
+    // Start validation/upload through GameModel. Close this Activity only after
+    // success; a failed submission keeps the draft available for another attempt.
     private fun submitPhoto() {
         model.submitPhoto { success ->
             if (success && !isDestroyed && !isFinishing) {
@@ -85,21 +102,26 @@ class SubmitActivity : BaseActivity() {
         }
     }
 
+    // Register for model changes, including asynchronous import/upload completion.
     override fun onStart() {
         super.onStart()
         model.addObserver(modelListener)
     }
 
+    // Do not redraw the old screen after navigation or rotation.
     override fun onStop() {
         model.removeObserver(modelListener)
         super.onStop()
     }
 
+    // Remove this Activity's map listeners. The draft stays in the shared model
+    // during Activity recreation, but is not saved across app process death.
     override fun onDestroy() {
         mapPanel.release()
         super.onDestroy()
     }
 
+    // Display model state and block repeated upload/picker actions while submitting.
     private fun updateView() {
         statusLabel.text = model.message
         chooseButton.isEnabled = !model.submitting
@@ -110,9 +132,11 @@ class SubmitActivity : BaseActivity() {
         } else {
             getString(R.string.photo_location_selected, model.difficulty.displayName.lowercase())
         }
+        // Show only the proposed photo location; submission has no separate answer marker.
         mapPanel.show(location, null)
 
         val photo = model.draftPhoto
+        // !== compares object identity: redraw when a different byte array is imported.
         if (photo != null && photo !== displayedPhoto) {
             displayedPhoto = photo
             photoView.setImageBitmap(app.photos.preview(photo))
@@ -120,17 +144,23 @@ class SubmitActivity : BaseActivity() {
             displayedPhoto = null
             photoView.setImageDrawable(null)
         }
+        // A successful upload clears the model draft. Clear the old text field as well
+        // if this Activity is still on screen when that notification arrives.
         if (!model.submitting && model.draftTitle.isEmpty() && titleInput.text.isNotEmpty()) {
             titleInput.setText("")
         }
     }
 
+    // Android calls this handler after the document picker returns. A null result
+    // means the player canceled, so there is no photo to import.
     inner class PhotoSelectionHandler : ActivityResultCallback<Uri?> {
         override fun onActivityResult(result: Uri?) {
             if (result != null) importPhoto(result)
         }
     }
 
+    // TextWatcher connects typing to the model. This app only needs onTextChanged;
+    // the other two methods are required by the interface and intentionally empty.
     inner class TitleHandler : TextWatcher {
         override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
         override fun afterTextChanged(text: Editable?) {}

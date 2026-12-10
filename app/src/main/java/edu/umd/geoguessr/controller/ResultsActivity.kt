@@ -10,14 +10,19 @@ import edu.umd.geoguessr.platform.MapPanel
 
 /** Results and guessing read the same challenge and round from GameModel. */
 class ResultsActivity : BaseActivity() {
+    // These controls display a result already stored in GameModel; the screen
+    // does not calculate a second result or copy data into Intent extras.
     private lateinit var scoreLabel: TextView
     private lateinit var totalLabel: TextView
     private lateinit var statusLabel: TextView
     private lateinit var nextButton: Button
     private lateinit var mapPanel: MapPanel
     private lateinit var adPanel: AdPanel
+    // A score-save callback changes the model message and asks this screen to redraw.
     private val modelListener: () -> Unit = { updateView() }
 
+    // Use the most recently completed result. The safe-call chain returns null
+    // if no round or result is available, so an invalid results screen can close safely.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val result = model.round?.results?.lastOrNull()
@@ -32,50 +37,67 @@ class ResultsActivity : BaseActivity() {
         statusLabel = findViewById(R.id.status)
         nextButton = findViewById(R.id.next)
 
+        // A null selection callback makes this a display-only map. The red pin is
+        // the guess, the gold pin is the answer, and the line connects them.
         mapPanel = MapPanel(this, savedInstanceState, null)
         mapPanel.show(result.guess, result.challenge.location)
+        // AdPanel owns the Google test banner and its SDK callbacks.
         adPanel = AdPanel(this, findViewById(R.id.adBox))
         val photoView = findViewById<ImageView>(R.id.photo)
+        // Reload the same challenge photo through PhotoModel. If this Activity has
+        // closed before the reply arrives, do not touch its old ImageView.
         app.photos.load(result.challenge.photo) { bitmap ->
             if (!isDestroyed && !isFinishing) photoView.setImageBitmap(bitmap)
         }
 
+        // finish returns to the previous screen. Retry asks the model to save the
+        // same result ID again; it does not award points or append another result.
         findViewById<Button>(R.id.home).setOnClickListener { finish() }
         findViewById<Button>(R.id.retryScore).setOnClickListener { model.saveLatestScore() }
         nextButton.setOnClickListener { nextChallenge() }
     }
 
+    // Submitting already advanced the model's current-photo index. Open guessing
+    // only when another photo remains, then close this results screen.
     private fun nextChallenge() {
         if (model.round?.complete == false) go(GuessActivity::class.java)
         finish()
     }
 
+    // Observe model changes only while results is visible, including score-save status.
     override fun onStart() {
         super.onStart()
         if (::mapPanel.isInitialized) model.addObserver(modelListener)
     }
 
+    // Resume the banner when this screen becomes active.
     override fun onResume() {
         super.onResume()
         if (::adPanel.isInitialized) adPanel.resume()
     }
 
+    // Pause banner work when another screen covers this Activity.
     override fun onPause() {
         if (::adPanel.isInitialized) adPanel.pause()
         super.onPause()
     }
 
+    // Remove the redraw callback so the model does not retain a hidden Activity.
     override fun onStop() {
         model.removeObserver(modelListener)
         super.onStop()
     }
 
+    // Release map listeners and destroy the banner when this screen is discarded.
+    // Initialization checks handle the early return when there was no result.
     override fun onDestroy() {
         if (::mapPanel.isInitialized) mapPanel.release()
         if (::adPanel.isInitialized) adPanel.destroy()
         super.onDestroy()
     }
 
+    // Format points, distance, photo title, and round total from the shared model.
+    // getString fills the placeholders in strings.xml rather than hard-coding full labels.
     private fun updateView() {
         val round = model.round ?: return
         val result = round.results.lastOrNull() ?: return
@@ -86,6 +108,7 @@ class ResultsActivity : BaseActivity() {
             R.string.result_total, round.totalPoints, round.results.size, round.challenges.size
         )
         statusLabel.text = model.message
+        // The same button advances an unfinished round or closes a completed one.
         nextButton.setText(if (round.complete) R.string.round_complete else R.string.next_photo)
     }
 }
