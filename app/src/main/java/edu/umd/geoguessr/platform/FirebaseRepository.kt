@@ -1,88 +1,201 @@
 package edu.umd.geoguessr.platform
+
+import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.*
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
 import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageMetadata
 import com.google.firebase.storage.StorageException
-import edu.umd.geoguessr.model.*
+import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageReference
+import edu.umd.geoguessr.model.Challenge
+import edu.umd.geoguessr.model.ChallengeRepository
+import edu.umd.geoguessr.model.Difficulty
+import edu.umd.geoguessr.model.GeoPoint
+import edu.umd.geoguessr.model.GuessResult
+import edu.umd.geoguessr.model.Subscription
 import java.util.UUID
 import com.google.firebase.firestore.GeoPoint as FirebasePoint
 
-/** Only this model adapter knows Firebase. Scores are client-computed for a class demo. */
-class FirebaseRepository(app: FirebaseApp): ChallengeRepository {
-    override val description="Student photos from Firebase"
-    private val auth=FirebaseAuth.getInstance(app)
-    private val db=FirebaseFirestore.getInstance(app)
-    private val storage=FirebaseStorage.getInstance(app)
-    private var signingIn: com.google.android.gms.tasks.Task<com.google.firebase.auth.AuthResult>? = null
-    override fun bestScore(done: (Int?,String?)->Unit) {
-        signedIn { uid,error ->
-            if(error != null) done(null,error)
-            else db.collection("players").document(uid!!).collection("scores")
-                .orderBy("points",Query.Direction.DESCENDING).limit(1).get()
-                .addOnSuccessListener { done(it.documents.firstOrNull()?.getLong("points")?.toInt(),null) }
-                .addOnFailureListener { done(null,it.localizedMessage) }
+/**
+ * Firebase adapter used only by GameModel. Existing collection names, field
+ * names, user identities, and photo paths are retained during the migration.
+ * A null error in a completion callback means the operation succeeded.
+ */
+class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
+    override val description = "Student photos from Firebase"
+    private val authentication = FirebaseAuth.getInstance(app)
+    private val database = FirebaseFirestore.getInstance(app)
+    private val storage = FirebaseStorage.getInstance(app)
+    private var signInTask: Task<AuthResult>? = null
+
+    private fun signedIn(done: (String?, String?) -> Unit) {
+        val currentUser = authentication.currentUser
+        if (currentUser != null) {
+            done(currentUser.uid, null)
+            return
+        }
+        // Browsing and personal-best requests may start together. Share one sign-in.
+        val pendingSignIn = signInTask ?: authentication.signInAnonymously()
+        signInTask = pendingSignIn
+        pendingSignIn.addOnSuccessListener { result ->
+            signInTask = null
+            done(result.user!!.uid, null)
+        }
+        pendingSignIn.addOnFailureListener { error ->
+            signInTask = null
+            done(null, error.localizedMessage ?: "Sign-in failed")
         }
     }
-    private fun signedIn(done: (String?,String?)->Unit) {
-        val user=auth.currentUser
-        if(user != null) done(user.uid,null)
-        else {
-            val task=signingIn ?: auth.signInAnonymously().also { signingIn=it }
-            task.addOnSuccessListener { signingIn=null; done(it.user!!.uid,null) }
-                .addOnFailureListener { signingIn=null; done(null,it.localizedMessage ?: "Sign-in failed") }
+
+    override fun bestScore(done: (Int?, String?) -> Unit) {
+        signedIn { playerId, error ->
+            if (error != null) {
+                done(null, error)
+            } else {
+                database.collection("players").document(playerId!!).collection("scores")
+                    .orderBy("points", Query.Direction.DESCENDING).limit(1).get()
+                    .addOnSuccessListener { snapshot ->
+                        val bestDocument = snapshot.documents.firstOrNull()
+                        val points = bestDocument?.getLong("points")?.toInt()
+                        done(points, null)
+                    }
+                    .addOnFailureListener { failure -> done(null, failure.localizedMessage) }
+            }
         }
     }
-    override fun observe(difficulty: Difficulty,update: (List<Challenge>?,String?)->Unit): Subscription {
-        var cancelled=false
-        var listener: ListenerRegistration?=null
-        signedIn { _,error ->
-            if(!cancelled) {
-                if(error != null) update(null,error)
-                else listener=db.collection("challenges").whereEqualTo("difficulty",difficulty.name).limit(100)
-                    .addSnapshotListener { snapshot,failure ->
-                        if(!cancelled) {
-                            val items=snapshot?.documents?.mapNotNull { doc ->
-                                runCatching {
-                                    val p=doc.getGeoPoint("location") ?: error("Missing location")
-                                    val photo=doc.getString("photo") ?: error("Missing photo")
-                                    require(photo.startsWith("https://"))
-                                    Challenge(doc.id,doc.getString("title") ?: "Campus photo",photo,GeoPoint(p.latitude,p.longitude),Difficulty.valueOf(doc.getString("difficulty")!!))
-                                }.getOrNull()
+
+    override fun observe(
+        difficulty: Difficulty,
+        update: (List<Challenge>?, String?) -> Unit
+    ): Subscription {
+        var cancelled = false
+        var firebaseListener: ListenerRegistration? = null
+        signedIn { _, error ->
+            if (!cancelled) {
+                if (error != null) {
+                    update(null, error)
+                } else {
+                    val query = database.collection("challenges")
+                        .whereEqualTo("difficulty", difficulty.name).limit(100)
+                    firebaseListener = query.addSnapshotListener { snapshot, failure ->
+                        if (!cancelled) {
+                            val challenges = mutableListOf<Challenge>()
+                            if (snapshot != null) {
+                                for (document in snapshot.documents) {
+                                    val challenge = readChallenge(document)
+                                    if (challenge != null) challenges.add(challenge)
+                                }
                             }
-                            update(items,failure?.localizedMessage)
+                            update(challenges, failure?.localizedMessage)
                         }
                     }
+                }
             }
         }
-        return Subscription { cancelled=true; listener?.remove() }
+        return Subscription {
+            cancelled = true
+            firebaseListener?.remove()
+        }
     }
-    override fun submit(title: String,photo: ByteArray,point: GeoPoint,difficulty: Difficulty,done: (String?)->Unit) {
-        signedIn { uid,error ->
-            if(error != null) done(error)
-            else {
-                val id=UUID.randomUUID().toString()
-                val ref=storage.reference.child("photos/$uid/$id.jpg")
-                val metadata=StorageMetadata.Builder().setContentType("image/jpeg").build()
-                ref.putBytes(photo,metadata).continueWithTask { task ->
-                    if(!task.isSuccessful) throw task.exception ?: IllegalStateException("Upload failed")
-                    ref.downloadUrl
-                }.addOnSuccessListener { url ->
-                    val data=mapOf("title" to title,"photo" to url.toString(),"location" to FirebasePoint(point.latitude,point.longitude),"difficulty" to difficulty.name,"createdBy" to uid,"createdAt" to FieldValue.serverTimestamp())
-                    db.collection("challenges").document(id).set(data)
-                        .addOnSuccessListener { done(null) }
-                        .addOnFailureListener { failure -> ref.delete(); done(failure.localizedMessage ?: "Could not save photo details") }
-                }.addOnFailureListener { done(photoStorageError(it)) }
+
+    private fun readChallenge(document: DocumentSnapshot): Challenge? {
+        return try {
+            val location = document.getGeoPoint("location") ?: return null
+            val photoUrl = document.getString("photo") ?: return null
+            val difficultyName = document.getString("difficulty") ?: return null
+            require(photoUrl.startsWith("https://"))
+            Challenge(
+                id = document.id,
+                title = document.getString("title") ?: "Campus photo",
+                photo = photoUrl,
+                location = GeoPoint(location.latitude, location.longitude),
+                difficulty = Difficulty.valueOf(difficultyName)
+            )
+        } catch (error: Exception) {
+            // A malformed record should not prevent other challenges from loading.
+            null
+        }
+    }
+
+    override fun submit(
+        title: String,
+        photo: ByteArray,
+        point: GeoPoint,
+        difficulty: Difficulty,
+        done: (String?) -> Unit
+    ) {
+        signedIn { playerId, error ->
+            if (error != null) {
+                done(error)
+            } else {
+                uploadPhoto(playerId!!, title, photo, point, difficulty, done)
             }
         }
     }
+
+    private fun uploadPhoto(
+        playerId: String,
+        title: String,
+        photo: ByteArray,
+        point: GeoPoint,
+        difficulty: Difficulty,
+        done: (String?) -> Unit
+    ) {
+        val challengeId = UUID.randomUUID().toString()
+        val reference = storage.reference.child("photos/$playerId/$challengeId.jpg")
+        val metadata = StorageMetadata.Builder().setContentType("image/jpeg").build()
+        reference.putBytes(photo, metadata)
+            .addOnSuccessListener {
+                reference.downloadUrl
+                    .addOnSuccessListener { url ->
+                        saveChallenge(
+                            challengeId, playerId, title, url.toString(), point,
+                            difficulty, reference, done
+                        )
+                    }
+                    .addOnFailureListener { error -> done(photoStorageError(error)) }
+            }
+            .addOnFailureListener { error -> done(photoStorageError(error)) }
+    }
+
+    private fun saveChallenge(
+        challengeId: String,
+        playerId: String,
+        title: String,
+        photoUrl: String,
+        point: GeoPoint,
+        difficulty: Difficulty,
+        reference: StorageReference,
+        done: (String?) -> Unit
+    ) {
+        val fields = mapOf(
+            "title" to title,
+            "photo" to photoUrl,
+            "location" to FirebasePoint(point.latitude, point.longitude),
+            "difficulty" to difficulty.name,
+            "createdBy" to playerId,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        database.collection("challenges").document(challengeId).set(fields)
+            .addOnSuccessListener { done(null) }
+            .addOnFailureListener { error ->
+                // Avoid an orphaned photo when its challenge cannot be saved.
+                reference.delete()
+                done(error.localizedMessage ?: "Could not save photo details")
+            }
+    }
+
     private fun photoStorageError(failure: Exception): String {
-        // An unprovisioned bucket can return OBJECT_NOT_FOUND at upload start,
-        // even though the SDK's wording sounds like a missing source photo.
-        val error = generateSequence<Throwable>(failure) { it.cause }
-            .filterIsInstance<StorageException>().firstOrNull()
-        return when (error?.errorCode) {
+        var cause: Throwable? = failure
+        while (cause != null && cause !is StorageException) cause = cause.cause
+        val storageError = cause
+        return when (storageError?.errorCode) {
             StorageException.ERROR_OBJECT_NOT_FOUND,
             StorageException.ERROR_BUCKET_NOT_FOUND,
             StorageException.ERROR_PROJECT_NOT_FOUND ->
@@ -90,13 +203,27 @@ class FirebaseRepository(app: FirebaseApp): ChallengeRepository {
             else -> failure.localizedMessage ?: "Could not upload photo. Please try again."
         }
     }
-    override fun saveScore(result: GuessResult,done: (String?)->Unit) {
-        signedIn { uid,error ->
-            if(error != null) done(error)
-            else db.collection("players").document(uid!!).collection("scores").document(result.id).set(mapOf(
-                "challengeId" to result.challenge.id,"points" to result.points,"distanceMeters" to result.distanceMeters,
-                "guess" to FirebasePoint(result.guess.latitude,result.guess.longitude),"createdAt" to FieldValue.serverTimestamp()
-            )).addOnSuccessListener { done(null) }.addOnFailureListener { done(it.localizedMessage ?: "Could not save score") }
+
+    override fun saveScore(result: GuessResult, done: (String?) -> Unit) {
+        signedIn { playerId, error ->
+            if (error != null) {
+                done(error)
+            } else {
+                val fields = mapOf(
+                    "challengeId" to result.challenge.id,
+                    "points" to result.points,
+                    "distanceMeters" to result.distanceMeters,
+                    "guess" to FirebasePoint(result.guess.latitude, result.guess.longitude),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                // Reusing result.id makes a retry update the same score document.
+                database.collection("players").document(playerId!!)
+                    .collection("scores").document(result.id).set(fields)
+                    .addOnSuccessListener { done(null) }
+                    .addOnFailureListener { failure ->
+                        done(failure.localizedMessage ?: "Could not save score")
+                    }
+            }
         }
     }
 }

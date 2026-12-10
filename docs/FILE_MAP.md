@@ -4,6 +4,7 @@ These files have already been created. Start changes in the controller, model, o
 
 ## Project configuration
 
+- `.gitattributes`
 - `.gitignore`
 - `README.md`
 - `build.gradle.kts`
@@ -41,7 +42,8 @@ These files have already been created. Start changes in the controller, model, o
 - `app/src/main/res/values/colors.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values/styles.xml`
-- `app/src/main/res/values-v27/styles.xml`
+- `app/src/main/res/values-night/colors.xml`
+- `app/src/main/res/layout/view_campus_map.xml`
 
 ## Firebase and advertising services
 
@@ -49,9 +51,13 @@ These files have already been created. Start changes in the controller, model, o
 - `app/src/main/java/edu/umd/geoguessr/platform/FirebaseRepository.kt`: Anonymous auth, Firestore listeners and score reads/writes, Storage uploads.
 - `app/src/main/java/edu/umd/geoguessr/platform/ServiceFactory.kt`: Firebase configuration and repository creation.
 
+- `app/src/main/java/edu/umd/geoguessr/platform/MapTouchFrameLayout.kt`: Lets the map receive drag gestures inside the scrolling screen.
+
 ## Tests
 
-- `app/src/test/java/edu/umd/geoguessr/model/GameModelTest.kt`: Fifteen independent model regression scenarios.
+- `app/src/test/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-two model regression scenarios, including retries and stale asynchronous replies.
+
+- `app/src/androidTest/java/edu/umd/geoguessr/model/CompatibilityTest.kt`: Isolated device tests for earlier preferences/JSON and photo import.
 
 ## Firebase rules
 
@@ -62,6 +68,9 @@ These files have already been created. Start changes in the controller, model, o
 ## Other supplied files
 
 - `app/src/main/AndroidManifest.xml`: application and four Activity declarations.
+- `gradle/libs.versions.toml`: Dependency and plugin aliases, as in the class Gradle examples.
+- `docs/CLASS_ALIGNMENT.md`: Presentation walkthrough and class comparison.
+- `docs/TEAM_SETUP.md`: Partner setup and Maps certificate authorization.
 - `app/build.gradle.kts`: Android module, debug/release builds, resources, and dependencies.
 - `gradle/wrapper/`: wrapper JAR and pinned Gradle distribution settings.
 - `docs/archive/UMDGeoguessr_Setup_Guide.docx`: original architecture guide; build instructions are historical.
@@ -72,4 +81,4 @@ These files have already been created. Start changes in the controller, model, o
 
 ## Planned group additions
 
-Configure Firebase Storage and upload campus photos first. Add future model behavior in GameModel or a new model service, add or adjust XML layouts for views, and register the corresponding controller events. Add domain tests for new game rules and device checks for Android integrations.
+Firebase Storage is configured. Upload more campus photos. Add future model behavior in GameModel or a new model service, add or adjust XML layouts for views, and register the corresponding controller events. Add domain tests for new game rules and device checks for Android integrations.

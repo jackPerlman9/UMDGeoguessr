@@ -3,9 +3,11 @@ buildscript {
     repositories { google(); mavenCentral() }
     dependencies { classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0") }
 }
-plugins { id("com.android.application") version "9.4.1" apply false
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin") version "2.0.1" apply false
-    id("com.google.gms.google-services") version "4.6.0" apply false}
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.maps.secrets) apply false
+    alias(libs.plugins.google.services) apply false
+}
 
 // Keep generated resources and classes outside Documents. Numbered duplicate
 // files have repeatedly appeared in the old app/build directory.

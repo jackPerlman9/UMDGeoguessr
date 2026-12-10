@@ -1,36 +1,64 @@
 import java.util.Properties
-plugins { id("com.android.application")
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
-    id("com.google.gms.google-services")}
-val secrets = Properties().apply {
-    rootProject.file("secrets.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.maps.secrets)
+    alias(libs.plugins.google.services)
 }
+
+val secrets = Properties()
+val secretsFile = rootProject.file("secrets.properties")
+if (secretsFile.exists()) {
+    secretsFile.inputStream().use { secrets.load(it) }
+}
+
 android {
     namespace = "edu.umd.geoguessr"
     compileSdk { version = release(37) }
+
     defaultConfig {
+        // Keep this ID: Firebase and Maps already authorize this application.
         applicationId = "edu.umd.geoguessr"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = secrets.getProperty("MAPS_API_KEY", "")
-        // Optional legacy settings. The live app normally uses google-services.json.
-        for (key in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_STORAGE_BUCKET")) {
+
+        // Existing manual configuration remains a fallback for google-services.json.
+        val firebaseSettings = listOf(
+            "FIREBASE_APP_ID", "FIREBASE_API_KEY",
+            "FIREBASE_PROJECT_ID", "FIREBASE_STORAGE_BUCKET"
+        )
+        for (key in firebaseSettings) {
             resValue("string", key.lowercase(), secrets.getProperty(key, ""))
         }
     }
-    buildFeatures { viewBinding = true; buildConfig = true; resValues = true }
-    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+
+    buildFeatures { resValues = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
     testOptions { unitTests.isReturnDefaultValues = true }
     lint { abortOnError = true }
 }
+
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-storage")
-    implementation("com.google.android.gms:play-services-maps:20.1.0")
-    implementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.material)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.maps)
+    implementation(libs.ads)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

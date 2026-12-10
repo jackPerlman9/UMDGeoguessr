@@ -1,13 +1,63 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-    <LinearLayout android:id="@+id/content" android:orientation="vertical" android:padding="20dp" android:layout_width="match_parent" android:layout_height="wrap_content">
-        <TextView android:id="@+id/title" style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_6" />
-        <TextView android:id="@+id/progressLabel" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" />
-        <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="16dp" />
-        <ImageView android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="210dp" android:scaleType="fitCenter" android:contentDescription="@string/photo_description" android:background="@color/white" />
-        <TextView android:id="@+id/hint" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_7" />
-        <FrameLayout android:id="@+id/mapBox" android:layout_width="match_parent" android:layout_height="300dp" android:layout_marginTop="12dp" android:layout_marginBottom="12dp" />
-        <TextView android:id="@+id/selection" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_8" />
-        <Button android:id="@+id/submitGuess" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_9" />
-        <Button android:id="@+id/back" style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_5" />
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout
+        android:id="@+id/content"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/title"
+            style="@style/Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/guess_title" />
+        <TextView
+            android:id="@+id/progressLabel"
+            style="@style/Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="" />
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="16dp" />
+        <ImageView
+            android:id="@+id/photo"
+            android:layout_width="match_parent"
+            android:layout_height="210dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/photo_description"
+            android:background="@color/white" />
+        <TextView
+            android:id="@+id/hint"
+            style="@style/Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/guess_instructions" />
+        <include layout="@layout/view_campus_map" />
+        <TextView
+            android:id="@+id/selection"
+            style="@style/Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/no_pin_selected" />
+        <Button
+            android:id="@+id/submitGuess"
+            style="@style/Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/lock_in_guess" />
+        <Button
+            android:id="@+id/back"
+            style="@style/Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/back_to_challenges" />
     </LinearLayout>
 </ScrollView>

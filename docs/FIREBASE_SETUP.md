@@ -37,7 +37,7 @@ The console's Storage Files tab also contains the `photos` folder. Rules Playgro
 3. Enter a title and use **Choose photo**. To copy a Mac image into the emulator, drag it onto the emulator screen, then select it from Downloads in the file picker.
 4. Tap the actual photo location on the UMD College Park map, then tap **Submit photo**.
 5. Return to the same difficulty. The new challenge appears automatically; use Refresh challenges if needed.
-6. Play it and check `players/{playerId}/scores/{resultId}` in Firestore for score persistence. Score writes and second-device synchronization still need separate verification.
+6. Play it and check `players/{playerId}/scores/{resultId}` in Firestore for score persistence. Score writes were verified during the December 10 migration test; second-device synchronization still needs verification.
 
 ## View the saved data
 

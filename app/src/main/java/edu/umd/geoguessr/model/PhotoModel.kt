@@ -9,59 +9,125 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** All image reads, including ContentResolver and network I/O, live in the model. */
+/** Image I/O belongs to the model, not the Activity controllers. */
 class PhotoModel(context: Context) {
-    private val context = context.applicationContext
-    private val worker = Executors.newFixedThreadPool(2)
-    private val main = Handler(Looper.getMainLooper())
+    private val applicationContext = context.applicationContext
+    private val backgroundWorkers = Executors.newFixedThreadPool(2)
+    private val mainThread = Handler(Looper.getMainLooper())
+
+    /** Like ServerTask: do the slow work in the background, then update the UI. */
     fun load(source: String, done: (Bitmap?) -> Unit) {
-        worker.execute {
-            val bitmap = runCatching {
-                val bytes = if (source.startsWith("https://")) {
-                    val c = URL(source).openConnection().apply { connectTimeout = 10000; readTimeout = 10000 }
-                    c.getInputStream().use { it.readBytesLimited(8*1024*1024) }
-                } else context.contentResolver.openInputStream(Uri.parse(source))!!.use { it.readBytesLimited(8*1024*1024) }
-                decode(bytes)
-            }.getOrNull()
-            main.post { done(bitmap) }
-        }
-    }
-    fun importPhoto(uri: Uri, done: (ByteArray?, String?) -> Unit) {
-        worker.execute {
-            val result = runCatching {
-                val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytesLimited(20*1024*1024) }
-                val decoded = decode(bytes) ?: error("This image could not be read")
-                val orientation=runCatching { ExifInterface(bytes.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL) }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-                val transform=Matrix().apply {
-                    when(orientation) {
-                        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f,1f)
-                        ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
-                        ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f,-1f)
-                        ExifInterface.ORIENTATION_TRANSPOSE -> { setRotate(90f); postScale(-1f,1f) }
-                        ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
-                        ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(270f); postScale(-1f,1f) }
-                        ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(270f)
-                    }
-                }
-                val bitmap=if(transform.isIdentity) decoded else Bitmap.createBitmap(decoded,0,0,decoded.width,decoded.height,transform,true).also { if(it !== decoded) decoded.recycle() }
-                ByteArrayOutputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG,85,out); bitmap.recycle(); out.toByteArray() }.also { require(it.size <= 5*1024*1024) { "Please choose a smaller image" } }
+        backgroundWorkers.execute {
+            val bitmap = try {
+                decode(readPhoto(source))
+            } catch (error: Exception) {
+                null
             }
-            main.post { done(result.getOrNull(),result.exceptionOrNull()?.message) }
+            mainThread.post { done(bitmap) }
         }
     }
-    fun preview(bytes: ByteArray) = decode(bytes)
-    private fun decode(bytes: ByteArray): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
-        val options = BitmapFactory.Options().apply { inSampleSize=1; while (maxOf(bounds.outWidth,bounds.outHeight)/inSampleSize > 1600) inSampleSize *= 2 }
-        return BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
+
+    private fun readPhoto(source: String): ByteArray {
+        if (source.startsWith("https://")) {
+            val connection = URL(source).openConnection()
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            return connection.getInputStream().use { readLimited(it, DOWNLOAD_LIMIT) }
+        }
+        val uri = Uri.parse(source)
+        val stream = requireNotNull(applicationContext.contentResolver.openInputStream(uri))
+        return stream.use { readLimited(it, DOWNLOAD_LIMIT) }
     }
-    private fun java.io.InputStream.readBytesLimited(limit: Int): ByteArray {
-        val bytes = ByteArrayOutputStream(); val buffer = ByteArray(8192)
-        while (true) { val n=read(buffer); if(n<0) break; require(bytes.size()+n <= limit) { "Image is too large" }; bytes.write(buffer,0,n) }
-        return bytes.toByteArray()
+
+    fun importPhoto(uri: Uri, done: (ByteArray?, String?) -> Unit) {
+        backgroundWorkers.execute {
+            var jpeg: ByteArray? = null
+            var errorMessage: String? = null
+            try {
+                jpeg = prepareJpeg(uri)
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Unable to open photo"
+            }
+            mainThread.post { done(jpeg, errorMessage) }
+        }
+    }
+
+    private fun prepareJpeg(uri: Uri): ByteArray {
+        val stream = requireNotNull(applicationContext.contentResolver.openInputStream(uri))
+        val originalBytes = stream.use { readLimited(it, IMPORT_LIMIT) }
+        val decoded = decode(originalBytes) ?: error("This image could not be read")
+        val bitmap = correctOrientation(decoded, originalBytes)
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)
+        bitmap.recycle()
+        val jpeg = output.toByteArray()
+        require(jpeg.size <= GameModel.MAX_PHOTO_BYTES) { "Please choose a smaller image" }
+        return jpeg
+    }
+
+    private fun correctOrientation(bitmap: Bitmap, bytes: ByteArray): Bitmap {
+        val orientation = try {
+            ExifInterface(bytes.inputStream()).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+            )
+        } catch (error: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val transform = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> transform.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> transform.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> transform.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                transform.setRotate(90f)
+                transform.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> transform.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                transform.setRotate(270f)
+                transform.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> transform.setRotate(270f)
+        }
+        if (transform.isIdentity) return bitmap
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, transform, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
+    }
+
+    fun preview(bytes: ByteArray): Bitmap? {
+        return decode(bytes)
+    }
+
+    private fun decode(bytes: ByteArray): Bitmap? {
+        val dimensions = BitmapFactory.Options()
+        dimensions.inJustDecodeBounds = true
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, dimensions)
+        val options = BitmapFactory.Options()
+        options.inSampleSize = 1
+        val largestSide = maxOf(dimensions.outWidth, dimensions.outHeight)
+        while (largestSide / options.inSampleSize > 1600) options.inSampleSize *= 2
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
+    private fun readLimited(stream: InputStream, limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            require(output.size() + count <= limit) { "Image is too large" }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+
+    companion object {
+        private const val DOWNLOAD_LIMIT = 8 * 1024 * 1024
+        private const val IMPORT_LIMIT = 20 * 1024 * 1024
     }
 }

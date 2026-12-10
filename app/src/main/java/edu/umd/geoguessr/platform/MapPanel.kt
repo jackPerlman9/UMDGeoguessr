@@ -1,18 +1,17 @@
 package edu.umd.geoguessr.platform
 
-import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.os.Bundle
-import android.view.MotionEvent
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
-import com.google.android.gms.maps.MapView
+import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
@@ -23,132 +22,146 @@ import edu.umd.geoguessr.R
 import edu.umd.geoguessr.model.Campus
 import edu.umd.geoguessr.model.GeoPoint
 
-/** Google Map of UMD College Park. Game coordinates belong to GameModel. */
+/**
+ * Shared map view adapter. Like GoogleMapsV1, it obtains the GoogleMap from a
+ * SupportMapFragment. The fragment handles its own lifecycle and camera state.
+ * GameModel continues to own the selected point and actual photo location.
+ */
 class MapPanel(
-    activity: Activity,
-    box: FrameLayout,
-    state: Bundle?,
-    private val choose: ((GeoPoint) -> Unit)?
-) {
-    private var mapView: MapView? = null
-    private var map: GoogleMap? = null
-    private var guess: GeoPoint? = null
-    private var answer: GeoPoint? = null
+    private val activity: AppCompatActivity,
+    savedInstanceState: Bundle?,
+    private val locationSelected: ((GeoPoint) -> Unit)?
+) : OnMapReadyCallback {
+    private val host = activity.findViewById<FrameLayout>(R.id.mapBox)
+    private var googleMap: GoogleMap? = null
+    private var selectedPoint: GeoPoint? = null
+    private var actualPoint: GeoPoint? = null
     private var framedResult: Pair<GeoPoint, GeoPoint>? = null
-    private val bounds = LatLngBounds(
-        LatLng(Campus.south, Campus.west),
-        LatLng(Campus.north, Campus.east)
-    )
-    private val pin: BitmapDescriptor by lazy {
-        val drawable = activity.getDrawable(R.drawable.ic_map_pin)!!
-        val bitmap = Bitmap.createBitmap(48, 60, Bitmap.Config.ARGB_8888)
-        drawable.setBounds(0, 0, 48, 60)
-        drawable.draw(Canvas(bitmap))
-        BitmapDescriptorFactory.fromBitmap(bitmap)
-    }
+    private var guessIcon: BitmapDescriptor? = null
+    private var restoringCamera = false
 
     init {
-        val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(content, FrameLayout.LayoutParams(-1, -1))
-        content.addView(TextView(activity).apply {
-            setText(R.string.campus_name)
-            setTextColor(Color.DKGRAY)
-            setPadding(12, 8, 12, 8)
-        })
-        @Suppress("DEPRECATION")
-        val info = activity.packageManager.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA)
-        val apiKey = info.metaData?.getString("com.google.android.geo.API_KEY")
-        if (apiKey.isNullOrBlank()) {
-            content.addView(TextView(activity).apply {
-                setText(R.string.maps_setup_required)
-                setTextColor(Color.DKGRAY)
-                setPadding(24, 24, 24, 24)
-            })
+        if (hasApiKey()) {
+            val manager = activity.supportFragmentManager
+            val restoredFragment = manager.findFragmentById(R.id.campusMap) as? SupportMapFragment
+            val mapFragment: SupportMapFragment
+            if (restoredFragment != null) {
+                mapFragment = restoredFragment
+                restoringCamera = savedInstanceState != null
+            } else {
+                mapFragment = SupportMapFragment.newInstance()
+                manager.beginTransaction().replace(R.id.campusMap, mapFragment).commitNow()
+            }
+            mapFragment.getMapAsync(this)
         } else {
-            // Map children consume gestures. Handle interception at dispatch so panning
-            // the map does not scroll the surrounding screen.
-            val view = object : MapView(activity) {
-                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                    parent.requestDisallowInterceptTouchEvent(
-                        event.actionMasked != MotionEvent.ACTION_UP &&
-                            event.actionMasked != MotionEvent.ACTION_CANCEL
-                    )
-                    return super.dispatchTouchEvent(event)
-                }
-            }
-            mapView = view
-            view.contentDescription = activity.getString(R.string.campus_map_description)
-            content.addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
-            view.onCreate(state?.getBundle("googleMap"))
-            view.getMapAsync { google ->
-                map = google
-                google.mapType = GoogleMap.MAP_TYPE_NORMAL
-                google.setLatLngBoundsForCameraTarget(bounds)
-                google.setMinZoomPreference(14f)
-                google.setMaxZoomPreference(20f)
-                google.uiSettings.isMapToolbarEnabled = false
-                google.uiSettings.isZoomControlsEnabled = true
-                if (state?.getBundle("googleMap")?.isEmpty != false) {
-                    google.moveCamera(CameraUpdateFactory.newLatLngZoom(Campus.center.latLng(), 15f))
-                }
-                google.setOnMapClickListener { p -> choose?.invoke(GeoPoint(p.latitude, p.longitude)) }
-                // Building labels can intercept map taps; they should place a guess too.
-                google.setOnPoiClickListener { poi ->
-                    choose?.invoke(GeoPoint(poi.latLng.latitude, poi.latLng.longitude))
-                }
-                redraw()
-            }
+            val explanation = TextView(activity)
+            explanation.setText(R.string.maps_setup_required)
+            explanation.setPadding(24, 24, 24, 24)
+            host.removeAllViews()
+            host.addView(explanation)
         }
+    }
+
+    private fun hasApiKey(): Boolean {
+        @Suppress("DEPRECATION")
+        val applicationInfo = activity.packageManager.getApplicationInfo(
+            activity.packageName, PackageManager.GET_META_DATA
+        )
+        val key = applicationInfo.metaData?.getString("com.google.android.geo.API_KEY")
+        return !key.isNullOrBlank()
+    }
+
+    override fun onMapReady(map: GoogleMap) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        googleMap = map
+        guessIcon = createGuessIcon()
+        map.mapType = GoogleMap.MAP_TYPE_NORMAL
+        map.setLatLngBoundsForCameraTarget(
+            LatLngBounds(LatLng(Campus.south, Campus.west), LatLng(Campus.north, Campus.east))
+        )
+        map.setMinZoomPreference(14f)
+        map.setMaxZoomPreference(20f)
+        map.uiSettings.isMapToolbarEnabled = false
+        map.uiSettings.isZoomControlsEnabled = true
+        if (!restoringCamera) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(toMapPoint(Campus.center), 15f))
+        }
+        map.setOnMapClickListener { point -> selectPoint(point) }
+        // Building labels intercept some taps, so they should also place a pin.
+        map.setOnPoiClickListener { place -> selectPoint(place.latLng) }
+        updateMarkers()
+    }
+
+    private fun selectPoint(point: LatLng) {
+        locationSelected?.invoke(GeoPoint(point.latitude, point.longitude))
+    }
+
+    private fun createGuessIcon(): BitmapDescriptor {
+        val drawable = requireNotNull(ContextCompat.getDrawable(activity, R.drawable.ic_map_pin))
+        val bitmap = Bitmap.createBitmap(48, 60, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, bitmap.width, bitmap.height)
+        drawable.draw(Canvas(bitmap))
+        return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
     fun show(guess: GeoPoint?, answer: GeoPoint?) {
-        this.guess = guess
-        this.answer = answer
-        redraw()
+        selectedPoint = guess
+        actualPoint = answer
+        updateMarkers()
     }
 
-    private fun redraw() {
-        val google = map ?: return
-        google.clear()
-        guess?.let {
-            google.addMarker(MarkerOptions().position(it.latLng()).title("Your guess").icon(pin))
+    private fun updateMarkers() {
+        val map = googleMap ?: return
+        map.clear()
+        val guess = selectedPoint
+        val answer = actualPoint
+        if (guess != null) {
+            map.addMarker(
+                MarkerOptions().position(toMapPoint(guess))
+                    .title(activity.getString(R.string.your_guess)).icon(guessIcon)
+            )
         }
-        answer?.let {
-            google.addMarker(MarkerOptions().position(it.latLng()).title("Photo location")
-                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_YELLOW)))
+        if (answer != null) {
+            map.addMarker(
+                MarkerOptions().position(toMapPoint(answer))
+                    .title(activity.getString(R.string.photo_location))
+                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_YELLOW))
+            )
         }
-        val selected = guess ?: return
-        val actual = answer ?: return
-        google.addPolyline(PolylineOptions().add(selected.latLng(), actual.latLng())
-            .color(Color.DKGRAY).width(5f))
-        val result = selected to actual
-        if (framedResult != result) {
-            framedResult = result
-            mapView?.post {
-                if (mapView?.width == 0 || mapView?.height == 0) return@post
-                val camera = if (selected == actual) {
-                    CameraUpdateFactory.newLatLngZoom(actual.latLng(), 17f)
+        if (guess != null && answer != null) {
+            map.addPolyline(
+                PolylineOptions().add(toMapPoint(guess), toMapPoint(answer))
+                    .color(ContextCompat.getColor(activity, R.color.map_line)).width(5f)
+            )
+            frameResult(guess, answer)
+        }
+    }
+
+    private fun frameResult(guess: GeoPoint, answer: GeoPoint) {
+        val result = Pair(guess, answer)
+        if (framedResult == result) return
+        framedResult = result
+        host.post {
+            val map = googleMap
+            if (map != null && !activity.isDestroyed && host.width > 0 && host.height > 0) {
+                if (guess == answer) {
+                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(toMapPoint(answer), 17f))
                 } else {
-                    val resultBounds = LatLngBounds.Builder()
-                        .include(selected.latLng()).include(actual.latLng()).build()
-                    CameraUpdateFactory.newLatLngBounds(resultBounds, 60)
+                    val bounds = LatLngBounds.Builder()
+                        .include(toMapPoint(guess)).include(toMapPoint(answer)).build()
+                    map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 60))
                 }
-                google.moveCamera(camera)
             }
         }
     }
 
-    fun start() { mapView?.onStart() }
-    fun resume() { mapView?.onResume() }
-    fun pause() { mapView?.onPause() }
-    fun stop() { mapView?.onStop() }
-    fun destroy() { mapView?.onDestroy(); mapView = null; map = null }
-    fun lowMemory() { mapView?.onLowMemory() }
-    fun save(state: Bundle) {
-        val mapState = Bundle()
-        mapView?.onSaveInstanceState(mapState)
-        state.putBundle("googleMap", mapState)
+    private fun toMapPoint(point: GeoPoint): LatLng {
+        return LatLng(point.latitude, point.longitude)
     }
 
-    private fun GeoPoint.latLng() = LatLng(latitude, longitude)
+    fun release() {
+        googleMap?.setOnMapClickListener(null)
+        googleMap?.setOnPoiClickListener(null)
+        googleMap = null
+    }
 }

@@ -1,37 +1,91 @@
 package edu.umd.geoguessr.controller
+
 import android.os.Bundle
-import edu.umd.geoguessr.databinding.ActivityResultsBinding
-import edu.umd.geoguessr.platform.MapPanel
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.TextView
+import edu.umd.geoguessr.R
 import edu.umd.geoguessr.platform.AdPanel
+import edu.umd.geoguessr.platform.MapPanel
+
+/** Results and guessing read the same challenge and round from GameModel. */
 class ResultsActivity : BaseActivity() {
-    private lateinit var ui: ActivityResultsBinding
-    private lateinit var map: MapPanel
-    private lateinit var ad: AdPanel
-    private val observer: () -> Unit = { render() }
+    private lateinit var scoreLabel: TextView
+    private lateinit var totalLabel: TextView
+    private lateinit var statusLabel: TextView
+    private lateinit var nextButton: Button
+    private lateinit var mapPanel: MapPanel
+    private lateinit var adPanel: AdPanel
+    private val modelListener: () -> Unit = { updateView() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); ui=ActivityResultsBinding.inflate(layoutInflater); setContentView(ui.root); inset(ui.root)
-        val result=model.round?.results?.lastOrNull()
-        if(result == null) { finish(); return }
-        map=MapPanel(this,ui.mapBox,savedInstanceState,null)
-        map.show(result.guess,result.challenge.location)
-        app.photos.load(result.challenge.photo) { if(!isDestroyed) ui.photo.setImageBitmap(it) }
-        ad=AdPanel(this,ui.adBox)
-        ui.home.setOnClickListener { finish() }
-        ui.retryScore.setOnClickListener { model.saveLatestScore() }
-        ui.next.setOnClickListener { if(model.round?.complete == false) go(GuessActivity::class.java); finish() }
+        super.onCreate(savedInstanceState)
+        val result = model.round?.results?.lastOrNull()
+        if (result == null) {
+            finish()
+            return
+        }
+        setContentView(R.layout.activity_results)
+        applyScreenInsets(findViewById(R.id.content))
+        scoreLabel = findViewById(R.id.score)
+        totalLabel = findViewById(R.id.total)
+        statusLabel = findViewById(R.id.status)
+        nextButton = findViewById(R.id.next)
+
+        mapPanel = MapPanel(this, savedInstanceState, null)
+        mapPanel.show(result.guess, result.challenge.location)
+        adPanel = AdPanel(this, findViewById(R.id.adBox))
+        val photoView = findViewById<ImageView>(R.id.photo)
+        app.photos.load(result.challenge.photo) { bitmap ->
+            if (!isDestroyed && !isFinishing) photoView.setImageBitmap(bitmap)
+        }
+
+        findViewById<Button>(R.id.home).setOnClickListener { finish() }
+        findViewById<Button>(R.id.retryScore).setOnClickListener { model.saveLatestScore() }
+        nextButton.setOnClickListener { nextChallenge() }
     }
-    override fun onStart() { super.onStart(); if(::map.isInitialized) { map.start(); model.addObserver(observer) } }
-    override fun onResume() { super.onResume(); if(::map.isInitialized) map.resume(); if(::ad.isInitialized) ad.resume() }
-    override fun onPause() { if(::map.isInitialized) map.pause(); if(::ad.isInitialized) ad.pause(); super.onPause() }
-    override fun onStop() { model.removeObserver(observer); if(::map.isInitialized) map.stop(); super.onStop() }
-    override fun onDestroy() { if(::map.isInitialized) map.destroy(); if(::ad.isInitialized) ad.destroy(); super.onDestroy() }
-    override fun onLowMemory() { super.onLowMemory(); if(::map.isInitialized) map.lowMemory() }
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); if(::map.isInitialized) map.save(outState) }
-    private fun render() {
-        val r=model.round ?: return; val result=r.results.lastOrNull() ?: return
-        ui.score.text="${result.points} / 5,000 points · ${result.distanceMeters.toInt()} m away\n${result.challenge.title}"
-        ui.total.text="Round total: ${r.totalPoints} · ${r.results.size} of ${r.challenges.size} completed\nRed pin: your guess. Gold pin: photo location."
-        ui.status.text=model.message
-        ui.next.text=if(r.complete) "Round complete" else "Next photo"
+
+    private fun nextChallenge() {
+        if (model.round?.complete == false) go(GuessActivity::class.java)
+        finish()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::mapPanel.isInitialized) model.addObserver(modelListener)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::adPanel.isInitialized) adPanel.resume()
+    }
+
+    override fun onPause() {
+        if (::adPanel.isInitialized) adPanel.pause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        model.removeObserver(modelListener)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::mapPanel.isInitialized) mapPanel.release()
+        if (::adPanel.isInitialized) adPanel.destroy()
+        super.onDestroy()
+    }
+
+    private fun updateView() {
+        val round = model.round ?: return
+        val result = round.results.lastOrNull() ?: return
+        scoreLabel.text = getString(
+            R.string.result_score, result.points, result.distanceMeters.toInt(), result.challenge.title
+        )
+        totalLabel.text = getString(
+            R.string.result_total, round.totalPoints, round.results.size, round.challenges.size
+        )
+        statusLabel.text = model.message
+        nextButton.setText(if (round.complete) R.string.round_complete else R.string.next_photo)
     }
 }

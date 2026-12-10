@@ -1,6 +1,6 @@
 # UMD Geoguessr
 
-A Kotlin and XML Android starter with four screens and Model–View–Controller architecture.
+A Kotlin/XML Android app with four screens, Model–View–Controller architecture, and an AppCompat/Material Views setup aligned with the class examples.
 
 Private group repository: [jackPerlman9/UMDGeoguessr](https://github.com/jackPerlman9/UMDGeoguessr).
 
@@ -13,6 +13,8 @@ Open this directory in Android Studio, sync Gradle, select **debug** in Build Va
 The app uses Google Maps centered on **University of Maryland, College Park**, Firebase anonymous player IDs, Firestore challenges and scores, Cloud Storage photos, and a Google test banner. Difficulty, sound, and the current round persist locally. There are no built-in sample challenges: upload campus photos to populate the game.
 
 Follow [MAPS_SETUP.md](docs/MAPS_SETUP.md) and [FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) for configuration. The current Maps key must authorize `edu.umd.geoguessr` and your debug SHA-1. The older Word guide is retained under `docs/archive/` for its original architecture and rubric discussion; use the current Markdown guides for build and service setup.
+
+For a code walkthrough and presentation notes, see [CLASS_ALIGNMENT.md](docs/CLASS_ALIGNMENT.md). Activities now use `findViewById`, maps use `SupportMapFragment`, and photo selection uses an Activity Result launcher.
 
 ## Files to edit
 
@@ -32,13 +34,16 @@ app/src/main/java/edu/umd/geoguessr/
     PhotoModel.kt                   image loading, orientation, JPEG import
 app/src/main/res/
   layout/activity_*.xml              four XML views
+  layout/view_campus_map.xml         shared map-fragment container
   values/                           labels, colors, and theme
   drawable/ic_map_pin.xml            original marker artwork
   mipmap-*/                         launcher icon variants
 app/src/main/java/.../platform/MapPanel.kt  shared Google Map of UMD College Park
 app/src/main/java/.../platform/      Firebase repository, service creation, and test ad
 app/src/main/AndroidManifest.xml     Maps/test-ad metadata and network permissions
-app/src/test/java/.../GameModelTest.kt  15 model tests
+app/src/test/java/.../GameModelTest.kt  22 model tests
+app/src/androidTest/.../CompatibilityTest.kt  device persistence/image tests
+gradle/libs.versions.toml            dependency and plugin versions
 firebase/                           Firestore and Storage rules and indexes
 secrets.properties.example           configuration template
 tools/app_smoke_test.py              emulator checks for Firebase and map input
@@ -66,9 +71,11 @@ On this Mac, set `JAVA_HOME` to `/Applications/Android Studio.app/Contents/jbr/C
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
+# With a running emulator:
+./gradlew :app:connectedDebugAndroidTest
 ```
 
-The toolchain is pinned to AGP 9.4.1, Gradle 9.6.0, and Kotlin 2.5.0. Kotlin uses AGP's built-in support; the compiler override accommodates Firebase Auth's Kotlin metadata. Minimum API is 24 and compile/target API is 37.
+Plugin and library versions are organized in `gradle/libs.versions.toml`. The toolchain remains pinned to AGP 9.4.1, Gradle 9.6.0, and Kotlin 2.5.0. Kotlin uses AGP's built-in support; the compiler override accommodates Firebase Auth's Kotlin metadata. Minimum API is 24 and compile/target API is 37.
 
 For an already running Android emulator:
 
@@ -77,7 +84,9 @@ For an already running Android emulator:
 python3 tools/app_smoke_test.py
 ```
 
-Set `ANDROID_SERIAL` if your emulator is not `emulator-5554`, and `ADB` if adb is not on PATH or in the standard Mac SDK location. The smoke test checks the Firebase browser, difficulty changes, photo submission, and map-pin selection without uploading a photo or writing scores. It restores the previous difficulty. Screenshots and results are written under `build/ui-smoke/` by default; visually inspect the screenshot to confirm map tiles.
+Set `ANDROID_SERIAL` if your emulator is not `emulator-5554`, and `ADB` if adb is not on PATH or in the standard Mac SDK location. The smoke test checks the Firebase browser, difficulty changes, local submission validation, and map-pin selection without uploading a photo or writing scores. It restores the previous difficulty. Screenshots and results are written under `build/ui-smoke/` by default; visually inspect the screenshot to confirm map tiles.
+
+The Android compatibility tests use isolated preference names and temporary images. Gradle is configured to leave APKs installed after connected tests, preserving the emulator installation. Use a test emulator for device tests.
 
 ## Generated build files
 
@@ -93,6 +102,6 @@ The printed directory contains `outputs/apk/debug/`. After pulling this configur
 
 ## Next group work
 
-Upload more campus photos; verify Google Test Ad display; test cloud score persistence, two-device synchronization, and additional denied-access rule cases; review empty and offline states; collect rubric evidence; and add actual group participation percentages. The Word guide and test report distinguish verified starter behavior from service checks still requiring your account.
+Upload more campus photos; test two-device synchronization and additional denied-access rule cases; review empty and offline states; collect rubric evidence; and add actual group participation percentages. The Word guide and test report distinguish verified starter behavior from service checks still requiring your account.
 
 Keep future reads and writes behind the model interfaces. Add moderation and server-verified scoring before using this as a public competitive game. The current client-computed scores and anonymous identities are intended for the course starter.

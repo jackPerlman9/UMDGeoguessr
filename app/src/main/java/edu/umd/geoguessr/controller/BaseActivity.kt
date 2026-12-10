@@ -1,27 +1,54 @@
 package edu.umd.geoguessr.controller
+
 import android.app.Activity
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import edu.umd.geoguessr.GeoApplication
-open class BaseActivity : Activity() {
-    protected val app get() = application as GeoApplication
-    protected val model get() = app.model
-    protected fun go(type: Class<out Activity>) { startActivity(Intent(this,type)) }
-    protected fun inset(root: View) {
-        val left=root.paddingLeft; val top=root.paddingTop; val right=root.paddingRight; val bottom=root.paddingBottom
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val bars=insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                view.setPadding(left+bars.left,top+bars.top,right+bars.right,bottom+bars.bottom)
-            } else {
-                @Suppress("DEPRECATION")
-                view.setPadding(left+insets.systemWindowInsetLeft,top+insets.systemWindowInsetTop,right+insets.systemWindowInsetRight,bottom+insets.systemWindowInsetBottom)
-            }
+import edu.umd.geoguessr.model.GameModel
+
+/** Shared navigation and screen insets; each screen is still a separate Activity. */
+open class BaseActivity : AppCompatActivity() {
+    protected val app: GeoApplication
+        get() = application as GeoApplication
+
+    protected val model: GameModel
+        get() = app.model
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+    }
+
+    protected fun go(destination: Class<out Activity>) {
+        val intent = Intent(this, destination)
+        startActivity(intent)
+    }
+
+    protected fun applyScreenInsets(content: View) {
+        val leftPadding = content.paddingLeft
+        val topPadding = content.paddingTop
+        val rightPadding = content.paddingRight
+        val bottomPadding = content.paddingBottom
+
+        // Same AndroidX pattern as class, while retaining the layout's own padding.
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                leftPadding + bars.left,
+                topPadding + bars.top,
+                rightPadding + bars.right,
+                bottomPadding + bars.bottom
+            )
             insets
         }
-        root.requestApplyInsets()
+        ViewCompat.requestApplyInsets(content)
     }
 }
