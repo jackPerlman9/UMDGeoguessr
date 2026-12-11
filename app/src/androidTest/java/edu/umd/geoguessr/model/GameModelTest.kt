@@ -6,7 +6,6 @@ import org.junit.Test
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 
-/** On-device model tests: no network calls and no writes to the group's Firebase data. */
 @RunWith(AndroidJUnit4::class)
 class GameModelTest {
     private class TestPreferences : Preferences {

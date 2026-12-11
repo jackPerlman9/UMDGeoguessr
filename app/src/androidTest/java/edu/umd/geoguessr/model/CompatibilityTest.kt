@@ -19,7 +19,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Device tests use isolated preference names and temporary files, never cloud writes. */
 @RunWith(AndroidJUnit4::class)
 class CompatibilityTest {
     private val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
@@ -55,7 +54,7 @@ class CompatibilityTest {
     }
 
     @Test fun olderRoundJsonRestoresResultIdAndSelectedPin() {
-        // Hand-written pre-migration format, including its original JSON keys.
+
         val legacy = """{
           "challenges":[
             {"id":"old-1","title":"Old photo","photo":"https://example.com/1.jpg","point":{"lat":38.9869,"lng":-76.9426},"difficulty":"EASY"},

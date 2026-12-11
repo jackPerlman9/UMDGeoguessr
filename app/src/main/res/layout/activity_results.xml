@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MVC View: declares appearance and control IDs. Its Activity handles events and renders model data. -->
+
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
-    <!-- Stack controls vertically and allow scrolling on smaller screens. BaseActivity adds system-bar insets to this content. -->
+
     <LinearLayout
         android:id="@+id/content"
         android:orientation="vertical"
         android:padding="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-        <!-- Screen heading. Labels/styles come from resources so the same theme is used throughout. -->
+
         <TextView
             android:id="@+id/title"
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Your result" />
-        <!-- ImageView displays pixels supplied by PhotoModel; fitCenter keeps the whole photo visible. -->
+
         <ImageView
             android:id="@+id/photo"
             android:layout_width="match_parent"
@@ -27,51 +27,51 @@
             android:scaleType="fitCenter"
             android:contentDescription="@string/photo_description"
             android:background="@color/white" />
-        <!-- Displays the last guess score, distance in meters, and revealed photo title. -->
+
         <TextView
             android:id="@+id/score"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
-        <!-- Displays total points and the number of completed photos in this round. -->
+
         <TextView
             android:id="@+id/total"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
-        <!-- Reuse the campus map view. MapPanel supplies the fragment and markers for this screen. -->
+
         <include layout="@layout/view_campus_map" />
-        <!-- The controller displays model status or error messages here. -->
+
         <TextView
             android:id="@+id/status"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
-        <!-- Retry saving the existing result ID without appending another guess. -->
+
         <Button
             android:id="@+id/retryScore"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Retry score" />
-        <!-- Advance to another photo, or close results when the round is complete. -->
+
         <Button
             android:id="@+id/next"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Next photo" />
-        <!-- Return to the challenge browser by closing this results Activity. -->
+
         <Button
             android:id="@+id/home"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/back_to_challenges" />
-        <!-- AdPanel inserts the Google test banner and its loading/error label here. -->
+
         <FrameLayout
             android:id="@+id/adBox"
             android:layout_width="match_parent"

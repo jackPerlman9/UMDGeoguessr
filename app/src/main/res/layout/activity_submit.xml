@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MVC View: declares appearance and control IDs. Its Activity handles events and renders model data. -->
+
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
-    <!-- Stack controls vertically and allow scrolling on smaller screens. BaseActivity adds system-bar insets to this content. -->
+
     <LinearLayout
         android:id="@+id/content"
         android:orientation="vertical"
         android:padding="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-        <!-- Screen heading. Labels/styles come from resources so the same theme is used throughout. -->
+
         <TextView
             android:id="@+id/title"
             style="@style/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Share a campus view" />
-        <!-- Instructions for submitting a title, image, and map location. -->
+
         <TextView
             android:id="@+id/intro"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Use a photo you have permission to share. Choose where it was taken. Avoid faces and private spaces." />
-        <!-- Title input is mirrored into the model draft by a TextWatcher. Upload validation also requires at least 3 characters. -->
+
         <EditText
             android:id="@+id/photoTitle"
             android:layout_width="match_parent"
@@ -36,14 +36,14 @@
             android:inputType="textCapSentences"
             android:maxLength="80"
             android:autofillHints="" />
-        <!-- Open the Android document picker; the controller imports its returned Uri. -->
+
         <Button
             android:id="@+id/choosePhoto"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Choose photo" />
-        <!-- ImageView displays pixels supplied by PhotoModel; fitCenter keeps the whole photo visible. -->
+
         <ImageView
             android:id="@+id/photo"
             android:layout_width="match_parent"
@@ -51,30 +51,30 @@
             android:scaleType="fitCenter"
             android:contentDescription="@string/photo_description"
             android:background="@color/white" />
-        <!-- Reuse the campus map view. MapPanel supplies the fragment and markers for this screen. -->
+
         <include layout="@layout/view_campus_map" />
-        <!-- Indicates whether the draft has a campus location and names the selected difficulty. -->
+
         <TextView
             android:id="@+id/selection"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Tap the photo location on campus" />
-        <!-- The controller displays model status or error messages here. -->
+
         <TextView
             android:id="@+id/status"
             style="@style/Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="" />
-        <!-- Ask GameModel to validate the draft and submit it through the repository. -->
+
         <Button
             android:id="@+id/publish"
             style="@style/Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Submit photo" />
-        <!-- Close this Activity and return to the previous screen. -->
+
         <Button
             android:id="@+id/back"
             style="@style/Action"

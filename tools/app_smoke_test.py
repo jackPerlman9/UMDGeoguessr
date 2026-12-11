@@ -1,9 +1,3 @@
-"""Check the real app without uploading photos or writing scores.
-
-Requires a configured Firebase project and running emulator. The test changes
-the difficulty temporarily and restores it. Visually inspect ui-submit.png for
-map tiles; a map callback alone does not prove Google authorized tile loading.
-"""
 import json
 import os
 from pathlib import Path
@@ -19,15 +13,12 @@ PKG = 'edu.umd.geoguessr'
 WORK = Path(os.environ.get('UMD_TEST_OUTPUT', str(Path(__file__).resolve().parents[1] / 'build/ui-smoke')))
 checks = []
 
-
 def adb(*args):
     return subprocess.check_output([ADB, '-s', SERIAL, *args], stderr=subprocess.PIPE, timeout=30)
-
 
 def tree():
     adb('shell', 'uiautomator', 'dump', '/sdcard/umd-window.xml')
     return ET.fromstring(adb('shell', 'cat', '/sdcard/umd-window.xml'))
-
 
 def find(control, nodes=None):
     for attempt in range(4 if nodes is None else 1):
@@ -38,11 +29,9 @@ def find(control, nodes=None):
             time.sleep(0.5)
     raise AssertionError(f'Missing control: {control}')
 
-
 def tap_node(n, fraction=0.5):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
     adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fraction)), str((y1 + y2) // 2))
-
 
 def tap(control):
     for attempt in range(4):
@@ -54,17 +43,14 @@ def tap(control):
                 raise
             adb('shell', 'input', 'swipe', '20', '1900', '20', '700', '300')
 
-
 def check(name, condition):
     assert condition, name
     checks.append(name)
     print('PASS:', name, flush=True)
 
-
 def start():
     adb('shell', 'am', 'start', '-f', '0x14000000', '-n', f'{PKG}/.controller.ChallengesActivity')
     find('mode')
-
 
 def run():
     WORK.mkdir(parents=True, exist_ok=True)
@@ -93,7 +79,7 @@ def run():
             if 'Photo location selected' in find('selection').get('text', ''):
                 break
         check('Map tap selects the photo location', 'Photo location selected' in find('selection').get('text', ''))
-        # The blank title fails before reaching the upload repository.
+
         tap('publish')
         check('Incomplete submission is validated locally', '3–80' in find('status').get('text', ''))
         (WORK / 'ui-submit.png').write_bytes(adb('exec-out', 'screencap', '-p'))
@@ -105,7 +91,6 @@ def run():
         start()
         if previous_difficulty in ('Easy', 'Medium', 'Hard'):
             tap_node(find('difficulty'), {'Easy': 0.05, 'Medium': 0.5, 'Hard': 0.95}[previous_difficulty])
-
 
 if __name__ == '__main__':
     run()

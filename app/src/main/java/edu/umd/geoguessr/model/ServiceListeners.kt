@@ -2,9 +2,6 @@ package edu.umd.geoguessr.model
 
 import android.graphics.Bitmap
 
-// Ordinary interfaces implemented by named handler classes.
-// Each callback result is delivered after the associated asynchronous operation.
-
 interface BestScoreListener {
     fun onResult(score: Int?, error: String?)
 }

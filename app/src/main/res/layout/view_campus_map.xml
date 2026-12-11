@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared MVC View for guessing, results, and submission; MapPanel connects it to the Google Maps SDK. -->
+
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -7,21 +7,21 @@
     android:orientation="vertical"
     android:layout_marginTop="12dp"
     android:layout_marginBottom="12dp">
-    <!-- Explicit campus label remains visible independently of map tiles. -->
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="University of Maryland, College Park"
         android:textColor="?attr/colorOnSurface"
         android:padding="8dp" />
-    <!-- Custom container gives map drags priority over the surrounding page scroll. -->
+
     <edu.umd.geoguessr.platform.MapTouchFrameLayout
         android:id="@+id/mapBox"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:contentDescription="@string/campus_map_description">
-        <!-- MapPanel adds or restores SupportMapFragment here; XML does not store game coordinates. -->
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/campusMap"
             android:layout_width="match_parent"

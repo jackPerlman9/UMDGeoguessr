@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--Material Views theme, matching the class Empty Views Activity examples.-->
+
     <style name="Theme.UMD.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/umd_red</item>
         <item name="colorOnPrimary">@color/white</item>

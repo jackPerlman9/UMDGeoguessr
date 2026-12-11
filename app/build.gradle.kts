@@ -17,7 +17,7 @@ android {
     compileSdk { version = release(37) }
 
     defaultConfig {
-        // Keep this ID: Firebase and Maps already authorize this application.
+
         applicationId = "edu.umd.geoguessr"
         minSdk = 24
         targetSdk = 37
@@ -26,7 +26,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = secrets.getProperty("MAPS_API_KEY", "")
 
-        // Existing manual configuration remains a fallback for google-services.json.
         val firebaseSettings = listOf(
             "FIREBASE_APP_ID", "FIREBASE_API_KEY",
             "FIREBASE_PROJECT_ID", "FIREBASE_STORAGE_BUCKET"

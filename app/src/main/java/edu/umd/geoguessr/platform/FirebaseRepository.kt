@@ -26,33 +26,24 @@ import edu.umd.geoguessr.model.Subscription
 import java.util.UUID
 import com.google.firebase.firestore.GeoPoint as FirebasePoint
 
-/**
- * Firebase adapter used only by GameModel. Existing collection names, field
- * names, user identities, and photo paths are retained during the migration.
- * A null error in a completion callback means the operation succeeded.
- */
 class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
     override fun getDescription(): String {
         return "Student photos from Firebase"
     }
-    // The service adapter implements the model's repository contract. Auth provides
-    // a player ID, Firestore stores small records, and Storage holds JPEG files.
+
     private val authentication = FirebaseAuth.getInstance(app)
     private val database = FirebaseFirestore.getInstance(app)
     private val storage = FirebaseStorage.getInstance(app)
-    // A Task represents asynchronous work. Keep an unfinished sign-in task so
-    // simultaneous model requests can wait for the same anonymous sign-in.
+
     private var signInTask: Task<AuthResult>? = null
 
-    // Reuse Firebase's existing player when available; otherwise sign in anonymously.
-    // done receives either a player ID or an error. No email/password screen is required.
     private fun signedIn(done: SignInListener) {
         val currentUser = authentication.currentUser
         if (currentUser != null) {
             done.onResult(currentUser.uid, null)
             return
         }
-        // Browsing and personal-best requests may start together. Share one sign-in.
+
         val pendingSignIn = if (signInTask == null) authentication.signInAnonymously() else signInTask!!
         signInTask = pendingSignIn
         pendingSignIn.addOnSuccessListener { result ->
@@ -65,14 +56,10 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
-    // Read only this player's scores, ordered highest first. limit(1) fetches the
-    // best individual guess, rather than calculating a total for all rounds.
     override fun bestScore(done: BestScoreListener) {
         signedIn(BestScoreSignInHandler(done))
     }
 
-    // Subscribe to shared challenges at one difficulty. Unlike a one-time get,
-    // a snapshot listener reports the initial data and later matching data changes.
     override fun observe(
         difficulty: Int,
         update: ChallengeListener
@@ -118,8 +105,6 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
-    // Convert a Firestore document into the app's Challenge data class.
-    // Missing/invalid fields skip that record without discarding the whole list.
     private fun readChallenge(document: DocumentSnapshot): Challenge? {
         return try {
             val location = document.getGeoPoint("location")
@@ -137,13 +122,11 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                 difficulty = Difficulty.fromStoredName(difficultyName)
             )
         } catch (error: Exception) {
-            // A malformed record should not prevent other challenges from loading.
+
             null
         }
     }
 
-    // The public submission entry point obtains a player ID before making writes.
-    // GameModel has already validated the draft; deployed rules also enforce cloud access.
     override fun submit(
         title: String,
         photo: ByteArray,
@@ -154,8 +137,6 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         signedIn(UploadSignInHandler(title, photo, point, difficulty, done))
     }
 
-    // Create one ID for the new challenge and its JPEG filename. Upload bytes
-    // to photos/{playerId}/{challengeId}.jpg, then obtain the download URL.
     private fun uploadPhoto(
         playerId: String,
         title: String,
@@ -181,8 +162,6 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
             .addOnFailureListener { error -> done.onResult(photoStorageError(error)) }
     }
 
-    // After the image upload, store its URL and game metadata in Firestore.
-    // This is a separate operation from Storage, not an atomic cross-service transaction.
     private fun saveChallenge(
         challengeId: String,
         playerId: String,
@@ -193,9 +172,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         reference: StorageReference,
         done: CompletionListener
     ) {
-        // Use the existing field names expected by other installs and the deployed rules.
-        // FirebasePoint is an alias for Firestore's GeoPoint, separate from our model type.
-        // serverTimestamp uses Firebase server time when the write is committed.
+
         val fields = mapOf(
             "title" to title,
             "photo" to photoUrl,
@@ -207,14 +184,12 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         database.collection("challenges").document(challengeId).set(fields)
             .addOnSuccessListener { done.onResult(null) }
             .addOnFailureListener { error ->
-                // Avoid an orphaned photo when its challenge cannot be saved.
+
                 reference.delete()
                 done.onResult(if (error.localizedMessage == null) "Could not save photo details" else error.localizedMessage!!)
             }
     }
 
-    // Search nested causes for StorageException and translate missing-storage
-    // errors into setup guidance; other failures retain their diagnostic message.
     private fun photoStorageError(failure: Exception): String {
         var cause: Throwable? = failure
         while (cause != null && cause !is StorageException) cause = cause.cause
@@ -228,8 +203,6 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
         }
     }
 
-    // Store a result under players/{playerId}/scores/{resultId}. The UID scopes
-    // the record to the current player, and Firebase rules enforce that ownership.
     override fun saveScore(result: GuessResult, done: CompletionListener) {
         signedIn(ScoreSignInHandler(result, done))
     }
@@ -273,7 +246,7 @@ class FirebaseRepository(app: FirebaseApp) : ChallengeRepository {
                     "guess" to FirebasePoint(result.guess.latitude, result.guess.longitude),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
-                // Reusing result.id makes a retry update the same score document.
+
                 database.collection("players").document(playerId!!)
                     .collection("scores").document(result.id).set(fields)
                     .addOnSuccessListener { done.onResult(null) }

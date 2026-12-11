@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Use the same four colors; swap only the screen and text colors at night. -->
+
     <style name="Theme.UMD" parent="Theme.UMD.Base">
         <item name="colorSurface">@color/black</item>
         <item name="colorOnSurface">@color/white</item>

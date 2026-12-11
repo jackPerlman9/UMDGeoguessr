@@ -6,8 +6,8 @@
         android:name=".GeoApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:icon="@drawable/gemini_generated_image_8y510m8y510m8y51"
-        android:roundIcon="@drawable/gemini_generated_image_8y510m8y510m8y51"
+        android:icon="@drawable/umdgeoguessr_icon"
+        android:roundIcon="@drawable/umdgeoguessr_icon"
         android:theme="@style/Theme.UMD"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false">
