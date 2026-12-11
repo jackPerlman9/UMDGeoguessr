@@ -2,11 +2,6 @@
 <resources>
     <color name="umd_red">#B51224</color>
     <color name="umd_gold">#FFD34E</color>
-    <color name="on_red">#FFFFFF</color>
-    <color name="on_gold">#202126</color>
-    <color name="ink">#202126</color>
-    <color name="map_line">#444444</color>
-    <color name="muted">#565C66</color>
-    <color name="paper">#F7F6F2</color>
+    <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 </resources>

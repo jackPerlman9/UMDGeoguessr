@@ -157,7 +157,7 @@ class MapPanel(
         if (guess != null && answer != null) {
             map.addPolyline(
                 PolylineOptions().add(guess, answer)
-                    .color(ContextCompat.getColor(activity, R.color.map_line)).width(5f)
+                    .color(ContextCompat.getColor(activity, R.color.black)).width(5f)
             )
             frameResult(guess, answer)
         }

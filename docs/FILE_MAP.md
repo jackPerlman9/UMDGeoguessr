@@ -45,7 +45,7 @@ These files have already been created. Start changes in the controller, model, o
 - `app/src/main/res/values/colors.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values/styles.xml`
-- `app/src/main/res/values-night/colors.xml`
+- `app/src/main/res/values-night/styles.xml`
 - `app/src/main/res/layout/view_campus_map.xml`
 
 ## Firebase and advertising services
