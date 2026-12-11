@@ -1,5 +1,7 @@
 # Implementation review against the supplied course slides
 
+Test source/scripts and saved verification reports were removed at the group's request. Any validation discussion below describes checks performed before that cleanup; those test/report paths are no longer included in this project.
+
 ## Review scope
 
 The supplied presentation text was extracted/indexed across every deck listed below, including the two legacy PPT files converted locally for reading. Architecture and API content relevant to the existing app was compared with the current Kotlin, layouts, configuration, and earlier class examples. This is a code/API review, not an exhaustive visual inspection of every screenshot or an instructor approval of project scope. The course decks and extracted text are not included in the repository.

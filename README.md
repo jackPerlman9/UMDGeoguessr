@@ -41,13 +41,9 @@ app/src/main/res/
 app/src/main/java/.../platform/MapPanel.kt  shared Google Map of UMD College Park
 app/src/main/java/.../platform/      Firebase repository, service creation, and test ad
 app/src/main/AndroidManifest.xml     Maps/test-ad metadata and network permissions
-app/src/androidTest/.../GameModelTest.kt  23 on-device model tests
-app/src/androidTest/.../CompatibilityTest.kt  11 persistence/image/distance/sound tests
 gradle/libs.versions.toml            dependency and plugin versions
 firebase/                           Firestore and Storage rules and indexes
 secrets.properties.example           configuration template
-tools/app_smoke_test.py              emulator checks for Firebase and map input
-docs/TESTING.md                      validation results and manual checklist
 docs/FILE_MAP.md                     complete source and configuration list
 ```
 
@@ -63,29 +59,18 @@ Controllers register UI listeners, send changes to `GameModel`, and render model
 
 Do not commit filled configuration files. Client API configuration is included in APKs; Firebase rules provide database access control. Never put an Admin SDK credential or service-account JSON in this app.
 
-## Build and test
+## Build
 
-On this Mac, set `JAVA_HOME` to `/Applications/Android Studio.app/Contents/jbr/Contents/Home`. Then run:
+On this Mac, set JAVA_HOME to `/Applications/Android Studio.app/Contents/jbr/Contents/Home`, then run:
 
 ```sh
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
-# Run all 34 model and compatibility tests with a running emulator:
-./gradlew :app:connectedDebugAndroidTest
 ```
 
-Plugin and library versions are organized in `gradle/libs.versions.toml`. The toolchain remains pinned to AGP 9.4.1, Gradle 9.6.0, and Kotlin 2.5.0. Kotlin uses AGP's built-in support; the compiler override accommodates Firebase Auth's Kotlin metadata. Minimum API is 24 and compile/target API is 37.
+Generated test source, test scripts, and saved test reports were removed at the group's request. The Google test banner remains part of the app because it fulfills the advertising requirement.
 
-For an already running Android emulator:
-
-```sh
-./gradlew :app:installDebug
-python3 tools/app_smoke_test.py
-```
-
-Set `ANDROID_SERIAL` if your emulator is not `emulator-5554`, and `ADB` if adb is not on PATH or in the standard Mac SDK location. The smoke test checks the Firebase browser, difficulty changes, local submission validation, and map-pin selection without uploading a photo or writing scores. It restores the previous difficulty. Screenshots and results are written under `build/ui-smoke/` by default; visually inspect the screenshot to confirm map tiles.
-
-The model tests now use real Maps/Android location types and run on the emulator with the compatibility tests (34 total). They use fake cloud repositories. Compatibility tests use isolated preference names and temporary images. Gradle is configured to leave APKs installed after connected tests, preserving the emulator installation. Use a test emulator for device tests.
+Plugin and library versions are organized in `gradle/libs.versions.toml`. The toolchain remains AGP 9.4.1, Gradle 9.6.0, and Kotlin 2.5.0. Minimum API is 24 and compile/target API is 37.
 
 ## Generated build files
 

@@ -58,12 +58,6 @@ These files have already been created. Start changes in the controller, model, o
 
 - `app/src/main/res/raw/guess_sound.wav`: Original short sound loaded by SoundPool.
 
-## Tests
-
-- `app/src/androidTest/java/edu/umd/geoguessr/model/GameModelTest.kt`: Twenty-three on-device model regression scenarios, including retries and stale asynchronous replies.
-
-- `app/src/androidTest/java/edu/umd/geoguessr/model/CompatibilityTest.kt`: Isolated device tests for earlier preferences/JSON and photo import.
-
 ## Firebase rules
 
 - `firebase/firestore.indexes.json`
@@ -80,9 +74,7 @@ These files have already been created. Start changes in the controller, model, o
 - `gradle/wrapper/`: wrapper JAR and pinned Gradle distribution settings.
 - `docs/archive/UMDGeoguessr_Setup_Guide.docx`: original architecture guide; build instructions are historical.
 - `docs/MAPS_SETUP.md`: Google Maps key setup for the single app package.
-- `docs/TESTING.md` and `docs/validation/`: validation scope, results, and raw model-test records.
 - `docs/GROUP_CONTRIBUTIONS.txt`: fill in actual group-member contributions.
-- `tools/app_smoke_test.py`: emulator checks without uploading photos or scores.
 
 - `docs/COURSE_SLIDE_ALIGNMENT.md`: Course API decisions, explicit extensions, and deck inventory.
 

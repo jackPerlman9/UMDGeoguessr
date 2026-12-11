@@ -1,5 +1,7 @@
 # Kotlin syntax review and explicit getter conversion
 
+Test source/scripts and saved verification reports were removed at the group's request. Any validation discussion below describes checks performed before that cleanup; those test/report paths are no longer included in this project.
+
 ## Changes implemented
 
 All custom property accessor blocks were removed from application code. GameModel uses private backing fields plus named getter methods; preferences expose ordinary get/set methods through their interface; RoundState uses isComplete/getCurrent/getTotalPoints; GeoApplication and BaseActivity expose named access methods. Their callers and regression tests were updated together. Ordinary data-class constructor fields remain, as data classes are explicitly taught in Kotlin Basics slide 49.
