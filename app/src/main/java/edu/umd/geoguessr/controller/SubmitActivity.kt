@@ -80,14 +80,14 @@ class SubmitActivity : BaseActivity() {
         try {
             getModel().updateDraftPoint(point)
         } catch (error: IllegalArgumentException) {
-            Toast.makeText(this, R.string.location_outside_campus, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Choose a location inside campus", Toast.LENGTH_SHORT).show()
         }
     }
 
     // The model reads/converts the image in the background. Its callback supplies
     // either JPEG bytes or an error; successful bytes become the shared draft.
     private fun importPhoto(uri: Uri) {
-        statusLabel.setText(R.string.preparing_photo)
+        statusLabel.setText("Preparing photo…")
         getApp().getPhotos().importPhoto(uri, PhotoHandler())
     }
 
@@ -123,9 +123,9 @@ class SubmitActivity : BaseActivity() {
         submitButton.isEnabled = !getModel().getSubmitting()
         val location = getModel().getDraftPoint()
         selectionLabel.text = if (location == null) {
-            getString(R.string.select_photo_location)
+            "Tap the photo location on campus"
         } else {
-            getString(R.string.photo_location_selected, Difficulty.getDisplayName(getModel().getDifficulty()).lowercase())
+            String.format("Photo location selected · %1\$s difficulty", Difficulty.getDisplayName(getModel().getDifficulty()).lowercase())
         }
         // Show only the proposed photo location; submission has no separate answer marker.
         mapPanel.show(location, null)
@@ -193,7 +193,7 @@ class SubmitActivity : BaseActivity() {
             if (bytes != null) {
                 getModel().updateDraftPhoto(bytes)
             } else if (!isDestroyed && !isFinishing) {
-                statusLabel.text = if (error == null) getString(R.string.photo_import_failed) else error
+                statusLabel.text = if (error == null) "Unable to open photo" else error
             }
         }
     }
@@ -201,7 +201,7 @@ class SubmitActivity : BaseActivity() {
     inner class SubmissionHandler : SubmissionListener {
         override fun onResult(success: Boolean) {
             if (success && !isDestroyed && !isFinishing) {
-                Toast.makeText(this@SubmitActivity, R.string.photo_submitted, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@SubmitActivity, "Photo submitted", Toast.LENGTH_LONG).show()
                 finish()
             }
         }

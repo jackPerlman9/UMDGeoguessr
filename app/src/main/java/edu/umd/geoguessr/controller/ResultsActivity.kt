@@ -108,15 +108,13 @@ class ResultsActivity : BaseActivity() {
         if (round == null) return
         val result = round.results.lastOrNull()
         if (result == null) return
-        scoreLabel.text = getString(
-            R.string.result_score, result.points, result.distanceMeters.toInt(), result.challenge.title
+        scoreLabel.text = String.format("%1\$d / 5,000 points · %2\$d m away\n%3\$s", result.points, result.distanceMeters.toInt(), result.challenge.title
         )
-        totalLabel.text = getString(
-            R.string.result_total, round.getTotalPoints(), round.results.size, round.challenges.size
+        totalLabel.text = String.format("Round total: %1\$d · %2\$d of %3\$d completed\nRed pin: your guess. Gold pin: photo location.", round.getTotalPoints(), round.results.size, round.challenges.size
         )
         statusLabel.text = getModel().getMessage()
         // The same button advances an unfinished round or closes a completed one.
-        nextButton.setText(if (round.isComplete()) R.string.round_complete else R.string.next_photo)
+        nextButton.text = if (round.isComplete()) "Round complete" else "Next photo"
     }
 
     // Step 1: implement the listener; the field above creates its handler object.

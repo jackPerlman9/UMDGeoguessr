@@ -97,12 +97,12 @@ class ChallengesActivity : BaseActivity() {
     // Firebase reads and preference writes are performed behind the model.
     private fun updateView() {
         serviceLabel.text = getModel().getServiceDescription()
-        difficultyLabel.text = getString(R.string.difficulty_value, Difficulty.getDisplayName(getModel().getDifficulty()))
+        difficultyLabel.text = String.format("Difficulty: %1\$s", Difficulty.getDisplayName(getModel().getDifficulty()))
         statusLabel.text = getModel().getMessage()
         // The personal best is nullable: there may be no saved score or no successful reply yet.
         val bestScore = getModel().getBestScore()
         if (bestScore != null) {
-            statusLabel.append(getString(R.string.personal_best, bestScore))
+            statusLabel.append(String.format("\nPersonal best guess: %1\$d / 5,000", bestScore))
         }
         resumeButton.visibility = if (getModel().getRound() == null) View.GONE else View.VISIBLE
         updateChallengeButtons()
@@ -114,8 +114,7 @@ class ChallengesActivity : BaseActivity() {
         challengeList.removeAllViews()
         for ((index, challenge) in getModel().getChallenges().withIndex()) {
             val button = Button(this)
-            button.text = getString(
-                R.string.challenge_button, index + 1, Difficulty.getDisplayName(challenge.difficulty).lowercase()
+            button.text = String.format("Photo %1\$d · %2\$s", index + 1, Difficulty.getDisplayName(challenge.difficulty).lowercase()
             )
             button.isAllCaps = false
             button.setOnClickListener(ChallengeHandler(challenge.id))

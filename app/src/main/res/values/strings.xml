@@ -2,28 +2,8 @@
 <resources>
     <string name="app_name">UMD Geoguessr</string>
     <string name="photo_description">Campus challenge photo</string>
-    <string name="next_photo">Next photo</string>
     <string name="back_to_challenges">Back to challenges</string>
-    <string name="no_pin_selected">No pin selected</string>
     <string name="difficulty_description">Challenge difficulty</string>
     <string name="photo_title_hint">Photo title</string>
-    <string name="select_photo_location">Tap the photo location on campus</string>
     <string name="campus_map_description">Google Map of the University of Maryland, College Park</string>
-    <string name="maps_setup_required">Google Maps needs your API key. Add MAPS_API_KEY to secrets.properties in this project, then rebuild. Enable Maps SDK for Android and authorize this app package and its signing certificate. See docs/MAPS_SETUP.md for the steps.</string>
-    <string name="difficulty_value">Difficulty: %1$s</string>
-    <string name="personal_best">\nPersonal best guess: %1$d / 5,000</string>
-    <string name="challenge_button">Photo %1$d · %2$s</string>
-    <string name="round_progress">%1$d of %2$d guesses completed</string>
-    <string name="pin_selected">Pin placed. Ready to guess?</string>
-    <string name="photo_unavailable">Photo unavailable. Return to challenges and choose another.</string>
-    <string name="result_score">%1$d / 5,000 points · %2$d m away\n%3$s</string>
-    <string name="result_total">Round total: %1$d · %2$d of %3$d completed\nRed pin: your guess. Gold pin: photo location.</string>
-    <string name="round_complete">Round complete</string>
-    <string name="preparing_photo">Preparing photo…</string>
-    <string name="photo_import_failed">Unable to open photo</string>
-    <string name="photo_submitted">Photo submitted</string>
-    <string name="photo_location_selected">Photo location selected · %1$s difficulty</string>
-    <string name="location_outside_campus">Choose a location inside campus</string>
-    <string name="your_guess">Your guess</string>
-    <string name="photo_location">Photo location</string>
 </resources>

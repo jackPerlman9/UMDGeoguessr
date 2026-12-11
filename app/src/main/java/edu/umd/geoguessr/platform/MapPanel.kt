@@ -65,7 +65,7 @@ class MapPanel(
         // A missing local key gets setup text in the map area instead of a fake map.
         } else {
             val explanation = TextView(activity)
-            explanation.setText(R.string.maps_setup_required)
+            explanation.setText("Google Maps needs your API key. Add MAPS_API_KEY to secrets.properties in this project, then rebuild. Enable Maps SDK for Android and authorize this app package and its signing certificate. See docs/MAPS_SETUP.md for the steps.")
             explanation.setPadding(24, 24, 24, 24)
             host.removeAllViews()
             host.addView(explanation)
@@ -143,13 +143,13 @@ class MapPanel(
         if (guess != null) {
             map.addMarker(
                 MarkerOptions().position(guess)
-                    .title(activity.getString(R.string.your_guess)).icon(guessIcon)
+                    .title("Your guess").icon(guessIcon)
             )
         }
         if (answer != null) {
             map.addMarker(
                 MarkerOptions().position(answer)
-                    .title(activity.getString(R.string.photo_location))
+                    .title("Photo location")
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_YELLOW))
             )
         }

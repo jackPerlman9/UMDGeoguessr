@@ -136,13 +136,10 @@ class GuessActivity : BaseActivity() {
         // The text/contentDescription also communicates progress without relying on the bar.
         progressBar.max = round.challenges.size
         progressBar.progress = round.results.size
-        progressLabel.text = getString(
-            R.string.round_progress, round.results.size, round.challenges.size
+        progressLabel.text = String.format("%1\$d of %2\$d guesses completed", round.results.size, round.challenges.size
         )
         progressBar.contentDescription = progressLabel.text
-        selectionLabel.setText(
-            if (round.selected == null) R.string.no_pin_selected else R.string.pin_selected
-        )
+        selectionLabel.text = if (round.selected == null) "No pin selected" else "Pin placed. Ready to guess?"
         // Only show the player's pin here. Passing no answer keeps the actual location hidden.
         mapPanel.show(round.selected, null)
 
@@ -170,7 +167,7 @@ class GuessActivity : BaseActivity() {
         if (isDestroyed || isFinishing || requestedPhoto != source) return
         photoReady = bitmap != null
         photoView.setImageBitmap(bitmap)
-        if (bitmap == null) hintLabel.setText(R.string.photo_unavailable)
+        if (bitmap == null) hintLabel.setText("Photo unavailable. Return to challenges and choose another.")
         // Both a loaded photo and a selected pin are required before the button can submit.
         guessButton.isEnabled = photoReady && getModel().getRound()?.selected != null
     }
