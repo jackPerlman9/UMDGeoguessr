@@ -128,9 +128,15 @@ class ResultsActivity : BaseActivity() {
     inner class ButtonHandler : View.OnClickListener {
         override fun onClick(view: View) {
             when (view.id) {
-                R.id.home -> finish()
-                R.id.retryScore -> getModel().saveLatestScore()
-                R.id.next -> nextChallenge()
+                R.id.home -> {
+                    finish()
+                }
+                R.id.retryScore -> {
+                    getModel().saveLatestScore()
+                }
+                R.id.next -> {
+                    nextChallenge()
+                }
             }
         }
     }
